@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🦄 Unicorn Scoop Studio</title>
+<style>
+  :root{
+    --pink:#ff8fc7; --purple:#b28ff5; --blue:#8fd0ff; --gold:#ffd166;
+    --ink:#5b3a70; --card:#ffffffcc;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Comic Sans MS','Chalkboard SE','Segoe UI',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    background:linear-gradient(160deg,#ffe5f4 0%,#e8dcff 35%,#d6f0ff 70%,#fff3d6 100%);
+    background-attachment:fixed;
+    overflow-x:hidden;
+  }
+  .floaty{position:fixed; font-size:26px; opacity:.35; animation:drift 14s linear infinite; pointer-events:none; z-index:0;}
+  @keyframes drift{
+    0%{transform:translateY(105vh) rotate(0deg);}
+    100%{transform:translateY(-10vh) rotate(360deg);}
+  }
+  header{text-align:center; padding:34px 16px 10px; position:relative; z-index:2;}
+  header h1{
+    font-size:clamp(28px,5vw,46px);
+    background:linear-gradient(90deg,#ff5fa2,#a05ff5,#3fa9f5,#ffb400);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    letter-spacing:1px;
+  }
+  header p{margin-top:6px; font-size:17px;}
+  .wrap{
+    max-width:1050px; margin:20px auto 60px; padding:0 16px;
+    display:grid; grid-template-columns:1fr 340px; gap:22px;
+    position:relative; z-index:2;
+  }
+  @media (max-width:820px){ .wrap{grid-template-columns:1fr;} .previewCard{order:-1;} }
+  .card{
+    background:var(--card); backdrop-filter:blur(6px);
+    border:3px dashed #ffb7dd; border-radius:24px;
+    padding:20px 22px; margin-bottom:20px;
+    box-shadow:0 8px 24px #b28ff53a;
+  }
+  .card h2{font-size:20px; margin-bottom:4px;}
+  .card .hint{font-size:13px; opacity:.75; margin-bottom:14px;}
+  /* name */
+  .nameRow{display:flex; gap:10px; flex-wrap:wrap;}
+  .nameRow input{
+    flex:1; min-width:180px; padding:12px 16px; font:inherit; font-size:16px;
+    border:2px solid var(--purple); border-radius:999px; outline:none; background:#fff;
+  }
+  /* flavour chips */
+  .chips{display:flex; flex-wrap:wrap; gap:10px;}
+  .chip{
+    border:2px solid transparent; border-radius:18px; padding:10px 14px;
+    cursor:pointer; background:#fff; font:inherit; font-size:14px;
+    display:flex; align-items:center; gap:8px;
+    transition:transform .15s, box-shadow .15s;
+    box-shadow:0 3px 8px #0001;
+  }
+  .chip:hover{transform:translateY(-3px) rotate(-1deg);}
+  .chip .swatch{width:22px; height:22px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #0002;}
+  .chip.selected{border-color:var(--purple); background:#f3ebff; box-shadow:0 0 0 3px #b28ff54d;}
+  .chip small{display:block; font-size:11px; opacity:.65;}
+  .scoopCount{font-size:13px; margin-top:10px; font-weight:bold;}
+  /* vessels */
+  .vessels{display:flex; gap:10px; flex-wrap:wrap;}
+  .vessel{
+    flex:1; min-width:110px; text-align:center; padding:12px 8px;
+    background:#fff; border:2px solid transparent; border-radius:16px; cursor:pointer;
+    font:inherit; box-shadow:0 3px 8px #0001; transition:transform .15s;
+  }
+  .vessel:hover{transform:translateY(-3px);}
+  .vessel.selected{border-color:var(--pink); background:#ffeef7; box-shadow:0 0 0 3px #ff8fc74d;}
+  .vessel .big{font-size:26px; display:block; margin-bottom:4px;}
+  /* toppings */
+  .tops{display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px;}
+  .top{
+    display:flex; align-items:center; gap:8px; background:#fff; border-radius:14px;
+    padding:10px 12px; cursor:pointer; box-shadow:0 3px 8px #0001; font-size:14px;
+    border:2px solid transparent; user-select:none;
+  }
+  .top.checked{border-color:var(--gold); background:#fff8e5;}
+  .top.locked{border-color:var(--pink); background:#ffeef7;}
+  .top.shake{animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px) rotate(-2deg);}75%{transform:translateX(6px) rotate(2deg);}}
+  .lockNote{font-size:12px; color:#e0559a; margin-top:8px; min-height:16px; font-weight:bold;}
+  /* magic slider */
+  input[type=range]{width:100%; accent-color:var(--purple); height:28px;}
+  .magicLabel{text-align:center; font-weight:bold; font-size:16px; margin-top:4px;}
+  /* preview */
+  .previewCard{position:sticky; top:14px; align-self:start;}
+  .stage{
+    position:relative; height:360px; border-radius:18px;
+    background:linear-gradient(180deg,#fdf6ff,#f0e6ff);
+    overflow:hidden; border:2px solid #e8d8ff;
+  }
+  .stage .glowfloor{position:absolute; bottom:14px; left:50%; transform:translateX(-50%); width:150px; height:18px; background:#b28ff540; border-radius:50%; filter:blur(6px);}
+  #build{position:absolute; left:50%; bottom:26px; transform:translateX(-50%); width:200px; height:320px;}
+  .scoop{
+    position:absolute; left:50%; transform:translateX(-50%);
+    border-radius:50% 50% 46% 46%;
+    box-shadow:inset -8px -10px 18px #0000001c, inset 6px 8px 14px #ffffffb0, 0 4px 10px #0002;
+    transition:all .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  .coneShape{
+    position:absolute; left:50%; transform:translateX(-50%); bottom:0;
+    width:0; height:0;
+    border-left:52px solid transparent; border-right:52px solid transparent;
+    border-top:120px solid #d9a05b;
+    filter:drop-shadow(0 4px 6px #0003);
+  }
+  .coneShape.waffle::after{
+    content:""; position:absolute; left:-52px; top:-120px; width:104px; height:120px;
+    background:repeating-linear-gradient(45deg,#0000 0 10px,#a5672c55 10px 13px),
+               repeating-linear-gradient(-45deg,#0000 0 10px,#a5672c55 10px 13px);
+    clip-path:polygon(0 0,100% 0,50% 100%);
+  }
+  .cupShape{
+    position:absolute; left:50%; transform:translateX(-50%); bottom:0;
+    width:130px; height:86px; border-radius:10px 10px 26px 26px;
+    box-shadow:inset 0 -10px 16px #0002, 0 4px 10px #0002;
+  }
+  .cupShape.rainbow{background:linear-gradient(180deg,#ff8fa3,#ffd166,#8ee6a1,#8fd0ff,#c8a8f5);}
+  .cupShape.glitter{background:linear-gradient(180deg,#ffe29a,#ffc94d); overflow:hidden;}
+  .sprinkle{position:absolute; width:9px; height:3px; border-radius:3px; box-shadow:0 1px 1px #0002;}
+  .glitterDot{position:absolute; width:5px; height:5px; border-radius:50%; background:#fff; animation:twinkle 1.2s ease-in-out infinite;}
+  @keyframes twinkle{0%,100%{opacity:.15; transform:scale(.6);}50%{opacity:1; transform:scale(1.2);}}
+  .horn{
+    position:absolute; left:50%; transform:translateX(-50%) rotate(-4deg);
+    width:0; height:0;
+    border-left:11px solid transparent; border-right:11px solid transparent;
+    border-bottom:54px solid #ffd166;
+    filter:drop-shadow(0 0 6px #ffd166cc);
+  }
+  .horn::after{content:""; position:absolute; left:-11px; bottom:-54px; width:22px; height:54px;
+    background:repeating-linear-gradient(-25deg,#0000 0 6px,#ffffff88 6px 10px);
+    clip-path:polygon(50% 0,100% 100%,0 100%);}
+  .cherry{position:absolute; left:50%; font-size:22px; transform:translateX(-50%);}
+  .cloud{position:absolute; font-size:26px; animation:bob 3s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-7px);}}
+  .rainbowArc{position:absolute; font-size:40px; left:8px; top:8px; animation:bob 4s ease-in-out infinite;}
+  .starTop{position:absolute; font-size:14px;}
+  .magicAura{position:absolute; inset:0; pointer-events:none; border-radius:18px; transition:box-shadow .4s;}
+  .emptyMsg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; font-size:15px; opacity:.6; padding:20px;}
+  /* button */
+  .bigBtn{
+    display:block; width:100%; font:inherit; font-size:19px; font-weight:bold; color:#fff;
+    background:linear-gradient(90deg,#ff5fa2,#a05ff5); border:none; border-radius:999px;
+    padding:16px; cursor:pointer; box-shadow:0 6px 18px #a05ff566;
+    transition:transform .15s;
+  }
+  .bigBtn:hover{transform:scale(1.03) rotate(-1deg);}
+  .smallBtn{
+    font:inherit; font-size:14px; padding:10px 16px; border-radius:999px; border:2px solid var(--purple);
+    background:#fff; cursor:pointer; color:var(--ink);
+  }
+  .smallBtn:hover{background:#f3ebff;}
+  /* recipe */
+  #recipeCard{display:none; border:3px solid var(--gold); background:#fffdf4ee;}
+  #recipeCard.show{display:block; animation:pop .5s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes pop{0%{transform:scale(.85); opacity:0;}100%{transform:scale(1); opacity:1;}}
+  #recipeCard h2{font-size:24px; text-align:center;}
+  .chef{text-align:center; font-size:14px; opacity:.8; margin-bottom:14px;}
+  .stars{text-align:center; font-size:20px; margin:8px 0 14px; letter-spacing:3px;}
+  #recipeCard h3{margin:14px 0 6px; font-size:17px; border-bottom:2px dotted #ffd166; padding-bottom:3px;}
+  #recipeCard ul, #recipeCard ol{margin-left:22px; line-height:1.7; font-size:15px;}
+  .seal{
+    margin-top:18px; text-align:center; font-size:14px; font-style:italic;
+    background:#fff0f8; border-radius:14px; padding:12px; border:2px dashed var(--pink);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🦄 Unicorn Scoop Studio 🍦</h1>
+  <p>Design your dream ice cream — sprinkles are legally required ✨</p>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+
+    <div class="card">
+      <h2>1. Name your creation 📝</h2>
+      <p class="hint">Every legendary scoop needs a legendary name.</p>
+      <div class="nameRow">
+        <input id="nameInput" type="text" maxlength="40" placeholder="e.g. The Sparkle Avalanche">
+        <button class="smallBtn" onclick="surpriseName()">✨ Surprise me</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Pick your flavours 🍨</h2>
+      <p class="hint">Choose up to 3 scoops — the order you pick is the order they stack!</p>
+      <div class="chips" id="flavourChips"></div>
+      <div class="scoopCount" id="scoopCount">Scoops: 0 / 3</div>
+    </div>
+
+    <div class="card">
+      <h2>3. Choose your vessel 🏰</h2>
+      <p class="hint">Where shall the magic live?</p>
+      <div class="vessels" id="vessels"></div>
+    </div>
+
+    <div class="card">
+      <h2>4. Toppings 🎪</h2>
+      <p class="hint">Pile it high. (One of these is… non-negotiable.)</p>
+      <div class="tops" id="tops"></div>
+      <div class="lockNote" id="lockNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>5. Magic level 🪄</h2>
+      <p class="hint">How much unicorn energy can you handle?</p>
+      <input type="range" id="magic" min="1" max="10" value="6" oninput="onMagic()">
+      <div class="magicLabel" id="magicLabel"></div>
+    </div>
+
+    <button class="bigBtn" onclick="makeRecipe()">🪄 Generate My Magical Recipe!</button>
+
+    <div class="card" id="recipeCard"></div>
+  </div>
+
+  <div class="card previewCard">
+    <h2 style="text-align:center;">Your creation 👀</h2>
+    <div class="stage">
+      <div class="magicAura" id="aura"></div>
+      <div class="rainbowArc" id="rainbowArc" style="display:none;">🌈</div>
+      <div class="glowfloor"></div>
+      <div id="build"></div>
+      <div class="emptyMsg" id="emptyMsg">Pick a flavour to start scooping! 🍨</div>
+    </div>
+    <p id="previewCaption" style="text-align:center; font-size:13px; margin-top:10px; opacity:.8;"></p>
+  </div>
+</div>
+
+<script>
+/* ---------- data ---------- */
+const FLAVOURS = [
+  {id:'unicorn',  name:'Unicorn Dream',    emoji:'🦄', note:'cotton candy & stardust', css:'linear-gradient(135deg,#ffb3d9 0%,#c8a8f5 40%,#a8d8ea 75%,#fff0b3 100%)', swatch:'linear-gradient(135deg,#ffb3d9,#c8a8f5,#a8d8ea)', ing:'3 scoops of cotton-candy base swirled with crushed stardust'},
+  {id:'straw',    name:'Strawberry Cloud', emoji:'🍓', note:'berries & daydreams',     css:'radial-gradient(circle at 35% 30%,#ffd1de,#ff9eb8 70%)', swatch:'#ff9eb8', ing:'1 cup of sun-ripened strawberries, whipped into a cloud'},
+  {id:'mint',     name:'Mint Meadow',      emoji:'🌿', note:'cool & grassy-fresh',     css:'radial-gradient(circle at 35% 30%,#d8f5e0,#9fe0b4 70%)', swatch:'#9fe0b4', ing:'a handful of meadow mint, chilled by mountain breeze'},
+  {id:'choc',     name:'Chocolate Galaxy', emoji:'🌌', note:'deep space cocoa',        css:'radial-gradient(circle at 35% 30%,#a9805c,#6b4a30 70%)', swatch:'#8d6748', ing:'2 ladles of molten galaxy chocolate (72% dark matter)'},
+  {id:'vanilla',  name:'Vanilla Stardust', emoji:'⭐', note:'classic, but cosmic',     css:'radial-gradient(circle at 35% 30%,#fffbea,#f7e8b8 70%)', swatch:'#f7e8b8', ing:'1 pod of vanilla, dusted with ground-up shooting star'},
+  {id:'bubble',   name:'Bubblegum Rainbow',emoji:'🫧', note:'pops on your tongue',     css:'linear-gradient(135deg,#8fd8f7 0%,#ffa8d9 60%,#c3f78f 100%)', swatch:'linear-gradient(135deg,#8fd8f7,#ffa8d9)', ing:'6 bubbles of rainbow gum essence (do not pop early)'},
+  {id:'mango',    name:'Mango Sunbeam',    emoji:'🥭', note:'bottled sunshine',        css:'radial-gradient(circle at 35% 30%,#ffe6a3,#ffc24d 70%)', swatch:'#ffc24d', ing:'1 whole mango, plus one captured sunbeam'},
+  {id:'cookie',   name:'Cookie Comet',     emoji:'🍪', note:'crunchy space debris',    css:'radial-gradient(circle at 35% 30%,#f2e4cd,#d8c2a0 70%)', swatch:'#d8c2a0', ing:'a comet-tail of smashed cookies (extra chunky)'},
+];
+const VESSELS = [
+  {id:'classic', name:'Classic Cone', emoji:'🍦', ing:'1 classic crispy cone'},
+  {id:'waffle',  name:'Waffle Cone',  emoji:'🧇', ing:'1 hand-pressed waffle cone, still warm'},
+  {id:'rainbow', name:'Rainbow Cup',  emoji:'🌈', ing:'1 rainbow cup (glazed with actual rainbow)'},
+  {id:'glitter', name:'Glitter Cup',  emoji:'👑', ing:'1 golden glitter cup, polished by elves'},
+];
+const TOPPINGS = [
+  {id:'sprinkles', name:'Rainbow Sprinkles', emoji:'🎉', locked:true, ing:'a GENEROUS blizzard of rainbow sprinkles (non-negotiable)'},
+  {id:'horn',      name:'Unicorn Horn Wafer',emoji:'🦄', ing:'1 golden unicorn-horn wafer, spiralled by hand'},
+  {id:'glitter',   name:'Edible Glitter',    emoji:'✨', ing:'2 pinches of shimmering edible glitter'},
+  {id:'clouds',    name:'Marshmallow Clouds',emoji:'☁️', ing:'3 fluffy marshmallow clouds, harvested at dawn'},
+  {id:'cherry',    name:'Glacé Cherry',      emoji:'🍒', ing:'1 perfect glacé cherry for the summit'},
+  {id:'stars',     name:'Candy Stars',       emoji:'🌟', ing:'a constellation of candy stars'},
+  {id:'rainbow',   name:'Mini Rainbow',      emoji:'🌈', ing:'1 mini rainbow, arched just-so'},
+];
+const MAGIC_LABELS = ['','Barely Magical 😴','A Whiff of Wonder 🌬️','Politely Sparkly 🙂','Noticeably Twinkly ✨','Quite Enchanted 🧚','Seriously Sparkly 💫','Wildly Whimsical 🎠','Dangerously Dazzling 🌟','Reality-Bending 🌀','MAXIMUM UNICORN 🦄🌈🚀'];
+const NAME_A = ['The Sparkle','The Dazzle','The Wobbly','The Majestic','The Secret','The Galactic','The Giggling','The Legendary','The Frosted','The Twirling'];
+const NAME_B = ['Avalanche','Tornado','Whisper','Kaboom','Meltdown','Carousel','Comet','Snuggle','Typhoon','Fandango'];
+const CHEFS = ['Chef Sprinklebeam','Chef Twinklehoof','Madame Glitterwhisk','Captain Scoopalot','Professor Fluffernut','Sir Swirls-a-Lot','Grand Duchess Dollop'];
+
+/* ---------- state ---------- */
+let scoops = [];            // array of flavour ids, max 3
+let vessel = 'classic';
+let toppings = new Set(['sprinkles']);
+let magic = 6;
+
+/* ---------- build controls ---------- */
+const chipsEl = document.getElementById('flavourChips');
+FLAVOURS.forEach(f=>{
+  const b = document.createElement('button');
+  b.className = 'chip'; b.id = 'chip-'+f.id;
+  b.innerHTML = `<span class="swatch" style="background:${f.swatch}"></span><span>${f.emoji} ${f.name}<small>${f.note}</small></span>`;
+  b.onclick = ()=>toggleScoop(f.id);
+  chipsEl.appendChild(b);
+});
+const vesselsEl = document.getElementById('vessels');
+VESSELS.forEach(v=>{
+  const b = document.createElement('button');
+  b.className = 'vessel'+(v.id===vessel?' selected':''); b.id = 'vessel-'+v.id;
+  b.innerHTML = `<span class="big">${v.emoji}</span>${v.name}`;
+  b.onclick = ()=>{ vessel=v.id; document.querySelectorAll('.vessel').forEach(x=>x.classList.remove('selected')); b.classList.add('selected'); render(); };
+  vesselsEl.appendChild(b);
+});
+const topsEl = document.getElementById('tops');
+TOPPINGS.forEach(t=>{
+  const d = document.createElement('div');
+  d.className = 'top'+(t.locked?' locked checked':''); d.id = 'top-'+t.id;
+  d.innerHTML = `<span>${t.locked?'🔒':''}${t.emoji}</span> ${t.name}`;
+  d.onclick = ()=>toggleTopping(t);
+  topsEl.appendChild(d);
+});
+
+/* ---------- interactions ---------- */
+function toggleScoop(id){
+  const i = scoops.indexOf(id);
+  if(i>=0){ scoops.splice(i,1); }
+  else if(scoops.length<3){ scoops.push(id); }
+  else{
+    const c = document.getElementById('scoopCount');
+    c.textContent = 'Whoa there! Three scoops is the structural limit 🏗️🍦';
+    setTimeout(updateScoopCount, 1800);
+    return;
+  }
+  FLAVOURS.forEach(f=>document.getElementById('chip-'+f.id).classList.toggle('selected', scoops.includes(f.id)));
+  updateScoopCount(); render();
+}
+function updateScoopCount(){
+  document.getElementById('scoopCount').textContent = `Scoops: ${scoops.length} / 3`;
+}
+function toggleTopping(t){
+  const el = document.getElementById('top-'+t.id);
+  if(t.locked){
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    const notes = ['Nice try! Sprinkles are non-negotiable. 🦄','The Unicorn Council forbids it. 🚫','Removing sprinkles voids the magic warranty. ⚠️','A world without sprinkles? Unthinkable. 😱'];
+    document.getElementById('lockNote').textContent = notes[Math.floor(Math.random()*notes.length)];
+    setTimeout(()=>document.getElementById('lockNote').textContent='', 2500);
+    return;
+  }
+  if(toppings.has(t.id)) toppings.delete(t.id); else toppings.add(t.id);
+  el.classList.toggle('checked', toppings.has(t.id));
+  render();
+}
+function onMagic(){
+  magic = +document.getElementById('magic').value;
+  document.getElementById('magicLabel').textContent = `Level ${magic}: ${MAGIC_LABELS[magic]}`;
+  render();
+}
+function surpriseName(){
+  const pick = a=>a[Math.floor(Math.random()*a.length)];
+  document.getElementById('nameInput').value = `${pick(NAME_A)} ${pick(NAME_B)}`;
+}
+
+/* ---------- preview render ---------- */
+function render(){
+  const build = document.getElementById('build');
+  build.innerHTML = '';
+  document.getElementById('emptyMsg').style.display = scoops.length ? 'none' : 'flex';
+
+  // vessel
+  let scoopBase; // y of lowest scoop centre from bottom of #build
+  if(vessel==='classic' || vessel==='waffle'){
+    const cone = document.createElement('div');
+    cone.className = 'coneShape'+(vessel==='waffle'?' waffle':'');
+    build.appendChild(cone);
+    scoopBase = 100;
+  }else{
+    const cup = document.createElement('div');
+    cup.className = 'cupShape '+(vessel==='rainbow'?'rainbow':'glitter');
+    if(vessel==='glitter'){
+      for(let i=0;i<10;i++){
+        const g = document.createElement('div');
+        g.className='glitterDot';
+        g.style.left=(5+Math.random()*115)+'px'; g.style.top=(5+Math.random()*70)+'px';
+        g.style.animationDelay=(Math.random()*1.2)+'s';
+        cup.appendChild(g);
+      }
+    }
+    build.appendChild(cup);
+    scoopBase = 60;
+  }
+
+  // scoops (first picked = bottom)
+  const sizes = [104, 88, 74];
+  let y = scoopBase;
+  let topScoopTop = scoopBase;
+  scoops.forEach((id, i)=>{
+    const f = FLAVOURS.find(x=>x.id===id);
+    const s = document.createElement('div');
+    const size = sizes[i];
+    s.className = 'scoop';
+    s.style.width = size+'px'; s.style.height = (size*0.92)+'px';
+    s.style.bottom = y+'px';
+    s.style.background = f.css;
+    if(id==='cookie') s.style.backgroundImage += ',radial-gradient(circle 5px at 30% 40%,#6b4a30 90%,#0000 100%),radial-gradient(circle 4px at 65% 60%,#6b4a30 90%,#0000 100%),radial-gradient(circle 4px at 50% 25%,#6b4a30 90%,#0000 100%)';
+    build.appendChild(s);
+
+    // sprinkles on every scoop — always on!
+    const cols = ['#ff5fa2','#ffb400','#3fc46e','#3fa9f5','#a05ff5','#ff7043'];
+    for(let k=0;k<10;k++){
+      const sp = document.createElement('div');
+      sp.className='sprinkle';
+      sp.style.background = cols[k%cols.length];
+      const ang = Math.random()*360;
+      sp.style.left = (100 - size/2 + 8 + Math.random()*(size-24))+'px';
+      sp.style.bottom = (y + 10 + Math.random()*(size*0.6))+'px';
+      sp.style.transform = 'rotate('+ang+'deg)';
+      build.appendChild(sp);
+    }
+    // glitter topping
+    if(toppings.has('glitter')){
+      for(let k=0;k<6;k++){
+        const g = document.createElement('div');
+        g.className='glitterDot';
+        g.style.left = (100 - size/2 + 6 + Math.random()*(size-16))+'px';
+        g.style.bottom = (y + 8 + Math.random()*(size*0.65))+'px';
+        g.style.animationDelay = (Math.random()*1.2)+'s';
+        build.appendChild(g);
+      }
+    }
+    // candy stars
+    if(toppings.has('stars')){
+      for(let k=0;k<3;k++){
+        const st = document.createElement('div');
+        st.className='starTop'; st.textContent='🌟';
+        st.style.left = (100 - size/2 + 6 + Math.random()*(size-26))+'px';
+        st.style.bottom = (y + 8 + Math.random()*(size*0.55))+'px';
+        build.appendChild(st);
+      }
+    }
+    topScoopTop = y + size*0.92;
+    y += size*0.62;
+  });
+
+  if(scoops.length){
+    if(toppings.has('horn')){
+      const h = document.createElement('div');
+      h.className='horn'; h.style.bottom = (topScoopTop-10)+'px';
+      build.appendChild(h);
+    }
+    if(toppings.has('cherry')){
+      const c = document.createElement('div');
+      c.className='cherry'; c.textContent='🍒';
+      c.style.bottom = (topScoopTop-6)+'px';
+      c.style.left = toppings.has('horn') ? '65%' : '50%';
+      build.appendChild(c);
+    }
+    if(toppings.has('clouds')){
+      [[6, topScoopTop-30],[150, topScoopTop-60]].forEach(([x,cy],i)=>{
+        const cl = document.createElement('div');
+        cl.className='cloud'; cl.textContent='☁️';
+        cl.style.left=x+'px'; cl.style.bottom=cy+'px';
+        cl.style.animationDelay=(i*0.7)+'s';
+        build.appendChild(cl);
+      });
+    }
+  }
+  document.getElementById('rainbowArc').style.display = toppings.has('rainbow') ? 'block' : 'none';
+
+  // magic aura
+  const glow = magic*3;
+  document.getElementById('aura').style.boxShadow =
+    `inset 0 0 ${glow*2}px #ff8fc7${magic>7?'aa':'55'}, inset 0 0 ${glow*4}px #b28ff540`;
+
+  // caption
+  const names = scoops.map(id=>FLAVOURS.find(f=>f.id===id).name);
+  document.getElementById('previewCaption').textContent =
+    scoops.length ? names.join(' + ') + ' · ' + VESSELS.find(v=>v.id===vessel).name : '';
+}
+
+/* ---------- recipe ---------- */
+function makeRecipe(){
+  const card = document.getElementById('recipeCard');
+  if(!scoops.length){
+    card.className = 'card show'; card.id='recipeCard';
+    card.innerHTML = `<h2>🦄 Hold your unicorns!</h2>
+      <p style="text-align:center; margin-top:10px;">You haven't picked any flavours yet. Even magic needs ingredients — choose at least one scoop! 🍨</p>`;
+    card.classList.add('show');
+    card.scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  const name = document.getElementById('nameInput').value.trim() || 'The Nameless Wonder';
+  const chef = CHEFS[Math.floor(Math.random()*CHEFS.length)];
+  const flavs = scoops.map(id=>FLAVOURS.find(f=>f.id===id));
+  const ves = VESSELS.find(v=>v.id===vessel);
+  const tops = TOPPINGS.filter(t=>toppings.has(t.id));
+  const stars = '🌟'.repeat(Math.max(1,Math.round(magic/2))) + '☆'.repeat(5-Math.max(1,Math.round(magic/2)));
+
+  const ingredients = [
+    ves.ing,
+    ...flavs.map(f=>`${f.emoji} ${f.ing}`),
+    ...tops.map(t=>`${t.emoji} ${t.ing}`),
+    `🪄 ${magic} drops of concentrated unicorn magic (Level ${magic}: ${MAGIC_LABELS[magic]})`
+  ];
+
+  const steps = [
+    `Whisper the name <b>“${name}”</b> three times to summon the flavour spirits.`,
+    `Prepare your ${ves.name.toLowerCase()} — give it a confident tap for good luck.`,
+    ...flavs.map((f,i)=>`Scoop the <b>${f.name}</b> (${f.note}) and place it ${i===0?'proudly at the base':i===1?'gently on top':'triumphantly at the summit'}. ${f.emoji}`),
+    `Unleash the rainbow sprinkle blizzard. Do not hold back — the Unicorn Council is watching. 🎉`,
+    ...tops.filter(t=>t.id!=='sprinkles').map(t=>`Add the ${t.name.toLowerCase()} with a flourish. ${t.emoji}`),
+    `Stir the air above it ${magic} times clockwise with a wand (a spoon works, but wands work better). 🪄`,
+    magic>=8
+      ? `Stand back — at magic level ${magic}, mild levitation is normal. Serve immediately with sunglasses. 😎`
+      : `Serve immediately, before the magic melts. Sharing is encouraged but not legally required. 💝`
+  ];
+
+  card.innerHTML = `
+    <h2>🍦 ${name} 🍦</h2>
+    <div class="chef">An official recipe, approved by ${chef}</div>
+    <div class="stars">${stars}</div>
+    <h3>🛒 Ingredients</h3>
+    <ul>${ingredients.map(i=>`<li>${i}</li>`).join('')}</ul>
+    <h3>👩‍🍳 Method</h3>
+    <ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+    <div class="seal">🦄 This recipe carries the Official Unicorn Seal of Deliciousness.<br>
+    Contains: joy, ${flavs.length} flavour${flavs.length>1?'s':''}, ${tops.length} topping${tops.length>1?'s':''}, and an irresponsible quantity of sprinkles.</div>
+  `;
+  card.classList.add('show');
+  card.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ---------- floating background bits ---------- */
+['🦄','✨','🌈','🍦','⭐','🧁','💫','🍒'].forEach((e,i)=>{
+  const d = document.createElement('div');
+  d.className='floaty'; d.textContent=e;
+  d.style.left = (5+i*12)+'%';
+  d.style.animationDuration = (11+Math.random()*9)+'s';
+  d.style.animationDelay = (-Math.random()*14)+'s';
+  document.body.appendChild(d);
+});
+
+/* ---------- init ---------- */
+onMagic(); render();
+</script>
+</body>
+</html>
