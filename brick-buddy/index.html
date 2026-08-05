@@ -121,6 +121,17 @@
     box-shadow:0 3px 0 #c79c00; font-size:16px;}
   .steptext{font-size:16px; font-weight:600; line-height:1.45; padding-top:5px;}
   #closeModal{margin-top:14px;}
+  .stepcol{flex-direction:column; gap:6px; background:#fff; border:2px solid #efe3d0;
+    border-radius:16px; padding:12px; }
+  .steprow{display:flex; gap:12px; align-items:flex-start;}
+  .diagram{margin-top:6px; background:#fdf9f1; border-radius:12px; padding:8px 4px;}
+  .needbox{background:#fff2c9; border:2px solid #e8cf8a; border-radius:16px; padding:12px; margin:10px 0 4px;}
+  .needtitle{font-weight:800; margin-bottom:8px;}
+  .needchip{display:inline-flex; align-items:center; gap:6px; background:#fffdf8;
+    border:2px solid #e3d5bd; border-radius:999px; padding:5px 10px; margin:3px 4px 3px 0;
+    font-weight:800; font-size:13px;}
+  .needdot{width:16px; height:16px; border-radius:5px; border:1.5px solid rgba(0,0,0,.25);
+    box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);}
   /* confetti canvas */
   #confetti{position:fixed; inset:0; pointer-events:none; z-index:60;}
   footer{text-align:center; font-size:12px; color:#b0a48f; font-weight:700; margin-top:10px;}
@@ -232,60 +243,224 @@ let scannedOnce = false;
 /* ---------- build ideas database ----------
    size: 1 = a few bricks, 2 = some, 3 = lots
    best: colours that make it extra cool (never required!)      */
+/* ---------- build ideas database ----------
+   Every build is a REAL brick model. Each plan step lists exact bricks:
+   [x, y, z, w, d, colour]  → position (studs), size w×d, layer z.
+   Diagrams and piece lists are generated straight from this data.   */
 const BUILDS = [
- {id:'dog', name:'Puppy Dog', emoji:'🐶', kw:['dog','puppy','pet','doggy'], size:1, diff:1, best:['brown','tan','white'],
-  steps:['Make a small rectangle of bricks — that\'s the puppy\'s body!','Add a smaller square on one end for the head.','Stick two tiny bricks on top of the head for floppy ears.','Add four little bricks underneath for legs.','Pop one brick on the back for a waggy tail. Woof! 🐶']},
- {id:'cat', name:'Sneaky Cat', emoji:'🐱', kw:['cat','kitten','kitty'], size:1, diff:1, best:['black','white','orange'],
-  steps:['Build a small brick rectangle for the cat\'s body.','Add a square head with two pointy bricks on top for ears.','Give it four short legs under the body.','Add a long thin line of bricks for a curvy tail.','Draw on whiskers in your imagination — meow! 🐱']},
- {id:'duck', name:'Classic Duck', emoji:'🦆', kw:['duck','bird','ducky'], size:1, diff:1, best:['yellow','orange','red'],
-  steps:['Stack two yellow-ish bricks for the duck\'s body.','Add one brick on top at the front — that\'s the head.','Stick a small brick on the front of the head for a beak.','Add a slanted or small brick at the back for the tail.','Quack quack — the world-famous Lego duck! 🦆']},
- {id:'car', name:'Speedy Race Car', emoji:'🏎️', kw:['car','race','racecar','vehicle','racing'], size:1, diff:1, best:['red','black','white'],
-  steps:['Build a long flat rectangle — that\'s the car\'s base.','Add a row of bricks on top, leaving a gap in the middle for the driver\'s seat.','Stick small round or square bricks on the sides as wheels.','Add a little brick at the back as a spoiler.','VROOM! Push it along the floor for a test drive! 🏎️']},
- {id:'truck', name:'Big Dump Truck', emoji:'🚚', kw:['truck','lorry','digger','dumper'], size:2, diff:2, best:['yellow','dgrey','black'],
-  steps:['Build a chunky rectangle base with wheels at the corners.','Make a tall box at the front — that\'s the driver\'s cab.','Build an open box shape at the back for carrying stuff.','Add headlight bricks at the front.','Load it up with spare bricks and deliver them across the room! 🚚']},
- {id:'house', name:'Cosy House', emoji:'🏠', kw:['house','home','cottage','building'], size:2, diff:1, best:['red','white','blue'],
-  steps:['Build a square of walls, leaving a gap in one wall for the door.','Leave little holes in the walls as windows while you build up.','Make the walls about 5 bricks tall.','Lay bricks across the top, stepping them inwards to make a pointy roof.','Add a chimney brick on top. Home sweet home! 🏠']},
- {id:'castle', name:'Mighty Castle', emoji:'🏰', kw:['castle','fort','fortress','palace','knight'], size:3, diff:3, best:['lgrey','dgrey','tan'],
-  steps:['Build four tall towers, one for each corner.','Connect the towers with walls about 4 bricks tall.','Add a big gate gap in the front wall.','Put single bricks spaced out along the top of the walls — those are battlements!','Add flags on the towers with your brightest bricks. Defend the castle! 🏰']},
- {id:'robot', name:'Friendly Robot', emoji:'🤖', kw:['robot','android','bot'], size:2, diff:2, best:['lgrey','dgrey','azure'],
-  steps:['Build a chunky rectangle for the robot\'s body.','Add a square head on top with two tiny bricks as eyes.','Stick long arms on the sides — they can be different colours!','Add two sturdy legs underneath.','Give it an antenna brick on its head. Beep boop! 🤖']},
- {id:'dragon', name:'Fire Dragon', emoji:'🐉', kw:['dragon','drake','wyvern'], size:3, diff:3, best:['green','red','orange'],
-  steps:['Build a long body that gets thinner towards the tail.','Add a fierce head at the front with an open mouth.','Stick two zig-zag wings on the back, made of stepped bricks.','Add four clawed legs and spiky bricks all along the back.','Put red and orange bricks by the mouth — FIRE BREATH! 🔥']},
- {id:'dino', name:'Roaring T-Rex', emoji:'🦖', kw:['dinosaur','dino','trex','t-rex','rex'], size:2, diff:2, best:['green','lime','dgrey'],
-  steps:['Build a big chunky body with a thick tail sticking out the back.','Add a large head with lots of tiny white bricks as teeth.','Give it two big strong legs.','Add two teeny-tiny arms at the front (T-rex arms are famously small!).','ROOOAAAR! Stomp it around the room! 🦖']},
- {id:'rocket', name:'Blast-Off Rocket', emoji:'🚀', kw:['rocket','spaceship','space','ship','shuttle'], size:2, diff:2, best:['white','red','orange'],
-  steps:['Build a tall tower, 2 bricks wide and about 8 tall.','Step the top bricks inwards to make a pointy nose cone.','Add fins at the bottom on both sides.','Stick red and orange bricks under the bottom — that\'s the rocket flame!','Count down: 3… 2… 1… BLAST OFF! 🚀']},
- {id:'plane', name:'Zooming Plane', emoji:'✈️', kw:['plane','airplane','aeroplane','jet'], size:2, diff:2, best:['white','blue','lgrey'],
-  steps:['Build a long thin body with a pointy front.','Add one long row of bricks sticking out each side — those are wings.','Put a small upright brick at the tail.','Add tiny wheels underneath.','Fly it around your head — neeeeoooowww! ✈️']},
- {id:'boat', name:'Sailing Boat', emoji:'⛵', kw:['boat','ship','sail','pirate','sailboat'], size:2, diff:1, best:['brown','white','blue'],
-  steps:['Build a long base that\'s pointy at one end — the hull.','Add a wall of bricks around the edge so nobody falls out.','Build a tall mast in the middle.','Make a triangle of white-ish bricks for the sail.','Sail the carpet seas, captain! ⛵']},
- {id:'flower', name:'Happy Flower', emoji:'🌸', kw:['flower','rose','daisy','plant','garden'], size:1, diff:1, best:['pink','yellow','green'],
-  steps:['Build a tall thin green-ish stem.','Put one bright brick on top — the middle of the flower.','Surround it with bricks in your happiest colour as petals.','Add two bricks on the stem sides as leaves.','Give it to someone you like! 🌸']},
- {id:'tree', name:'Big Tree', emoji:'🌳', kw:['tree','forest','wood'], size:2, diff:1, best:['brown','green','lime'],
-  steps:['Build a chunky brown-ish trunk, about 5 bricks tall.','Stack green-ish bricks on top in a big blob shape.','Make the blob wider in the middle and smaller at the top.','Add a red or yellow brick in the leaves — a piece of fruit!','Perfect for your Lego animals to sit under. 🌳']},
- {id:'snake', name:'Slithery Snake', emoji:'🐍', kw:['snake','serpent'], size:1, diff:1, best:['green','lime','yellow'],
-  steps:['Lay bricks end to end in a long wiggly line.','Make it zig-zag left and right as you go.','Add a slightly bigger brick at one end for the head.','Stick on a tiny red brick as a flicking tongue.','Ssssuper! The longer the sssnake, the better! 🐍']},
- {id:'snowman', name:'Jolly Snowman', emoji:'⛄', kw:['snowman','snow','winter','frosty'], size:2, diff:1, best:['white','black','orange'],
-  steps:['Build a big square-ish blob of white-ish bricks — the bottom.','Add a medium blob on top, then a small one for the head.','Stick on dark bricks as eyes and buttons.','Add an orange brick as a pointy carrot nose.','Top with a black brick hat. Brrrr — brilliant! ⛄']},
- {id:'rainbow', name:'Giant Rainbow', emoji:'🌈', kw:['rainbow','colours','colors'], size:2, diff:1, best:['red','yellow','green','blue','purple'],
-  steps:['Make an arch of red bricks — start flat, curve up and over, come back down.','Build another arch inside it in orange or yellow.','Keep adding arches inside: green, then blue, then purple!','Put white bricks at both ends as fluffy clouds.','The happiest thing you can build! 🌈']},
- {id:'bridge', name:'Strong Bridge', emoji:'🌉', kw:['bridge','crossing'], size:2, diff:2, best:['lgrey','dgrey','red'],
-  steps:['Build two sturdy towers a hand-width apart.','Lay long bricks across the top to connect them.','Add little walls along the edges so cars don\'t fall off.','Test it: drive a toy car across, or park a Lego duck on it.','Engineers say: the flatter the top, the stronger it looks! 🌉']},
- {id:'crown', name:'Royal Crown', emoji:'👑', kw:['crown','king','queen','royal','princess','prince'], size:1, diff:2, best:['yellow','red','blue'],
-  steps:['Build a circle-ish ring of yellow-ish bricks, big enough to look royal.','Add single bricks spaced out around the top — pointy crown spikes!','Stick a shiny colour brick on each spike as jewels.','Add one extra-big jewel at the front.','Crown yourself ruler of the playroom! 👑']},
- {id:'fish', name:'Wobbly Fish', emoji:'🐟', kw:['fish','shark','ocean','sea'], size:1, diff:1, best:['blue','azure','orange'],
-  steps:['Build a flat oval of bricks — the fish\'s body.','Add a triangle of bricks at the back for the tail.','Stick one brick on top and one below as fins.','Add a single dark brick as an eye.','Blub blub! Make a whole school of them! 🐟']},
- {id:'frog', name:'Bouncy Frog', emoji:'🐸', kw:['frog','toad'], size:1, diff:1, best:['green','lime','white'],
-  steps:['Build a wide short body of green-ish bricks.','Add two bricks on top with white ones behind — big froggy eyes!','Stick two folded legs at the back (two bricks in an L shape each).','Add two small front feet.','Ribbit! Make a lily pad from green flat bricks too! 🐸']},
- {id:'tower', name:'Super Tall Tower', emoji:'🗼', kw:['tower','skyscraper','tall','big ben'], size:3, diff:1, best:['any'],
-  steps:['Make a strong wide base — at least 4 bricks by 4 bricks.','Build upwards, making each level a tiny bit smaller.','Mix colours in stripes to make it beautiful.','Keep going until it wobbles… then one more brick!','Measure it against your knee. Can you beat it tomorrow? 🗼']},
- {id:'burger', name:'Silly Burger', emoji:'🍔', kw:['burger','food','hamburger','sandwich'], size:1, diff:1, best:['tan','brown','green','red'],
-  steps:['Make a round-ish patch of tan bricks — the bottom bun.','Add a brown layer on top — the burger!','Add red bricks (tomato) and green bricks (lettuce).','Yellow flat bricks make perfect cheese.','Top with another tan layer. Order up! 🍔']},
- {id:'sword', name:'Hero Sword', emoji:'⚔️', kw:['sword','knight sword','weapon','hero'], size:1, diff:1, best:['lgrey','yellow','red'],
-  steps:['Build a long straight blade of grey-ish bricks, 2 studs wide.','Make the tip pointy by stepping the last bricks in.','Add a crossbar of bricks near one end — the guard.','Wrap the handle end in your favourite colour.','Hold it high, brave knight! (Gently… it\'s Lego.) ⚔️']},
- {id:'spider', name:'Creepy Spider', emoji:'🕷️', kw:['spider','bug','insect','creepy'], size:1, diff:2, best:['black','dgrey','red'],
-  steps:['Build a round-ish blob of dark bricks — the body.','Add a smaller blob at the front for the head.','Stick FOUR bendy legs on each side (bricks in zig-zags).','Add two tiny red bricks as spooky eyes.','Leave it somewhere to surprise a grown-up! 🕷️']},
+ {id:'duck', name:'Classic Duck', emoji:'🦆', kw:['duck','bird','ducky'], size:1, diff:1, plan:[
+   {say:'Start with the body.', add:[[0,0,0,4,2,'yellow']]},
+   {say:'Tail goes up at the back.', add:[[3,0,1,1,2,'yellow']]},
+   {say:'Stack two bricks at the front — the head.', add:[[0,0,1,2,2,'yellow'],[0,0,2,2,2,'yellow']]},
+   {say:'The beak sticks out. Quack! 🦆', add:[[-1,0,2,1,2,'orange']]},
+ ]},
+ {id:'dog', name:'Puppy Dog', emoji:'🐶', kw:['dog','puppy','pet','doggy'], size:1, diff:1, plan:[
+   {say:'Four little legs first.', add:[[0,0,0,1,1,'brown'],[0,1,0,1,1,'brown'],[3,0,0,1,1,'brown'],[3,1,0,1,1,'brown']]},
+   {say:'The body sits on top of the legs.', add:[[0,0,1,4,2,'brown']]},
+   {say:'Head at the front (it can hang over — that\'s the nose!).', add:[[-1,0,2,2,2,'brown']]},
+   {say:'Two floppy ears on top.', add:[[-1,0,3,1,1,'dgrey'],[-1,1,3,1,1,'dgrey']]},
+   {say:'A waggy tail at the back. Woof! 🐶', add:[[4,0,2,1,1,'brown']]},
+ ]},
+ {id:'cat', name:'Sneaky Cat', emoji:'🐱', kw:['cat','kitten','kitty'], size:1, diff:1, plan:[
+   {say:'A low sneaky body.', add:[[0,0,0,3,2,'dgrey']]},
+   {say:'Head at the front, hanging over a little.', add:[[-1,0,1,2,2,'dgrey']]},
+   {say:'Two pointy ears.', add:[[-1,0,2,1,1,'dgrey'],[-1,1,2,1,1,'dgrey']]},
+   {say:'A tail sticking straight up. Meow! 🐱', add:[[3,0,1,1,1,'dgrey'],[3,0,2,1,1,'dgrey']]},
+ ]},
+ {id:'car', name:'Speedy Race Car', emoji:'🏎️', kw:['car','race','racecar','vehicle','racing'], size:1, diff:1, plan:[
+   {say:'Four wheels — one at each corner.', add:[[1,0,0,1,1,'black'],[1,1,0,1,1,'black'],[4,0,0,1,1,'black'],[4,1,0,1,1,'black']]},
+   {say:'One long brick across the wheels — the base.', add:[[0,0,1,6,2,'red']]},
+   {say:'Bonnet at the front, boot at the back. Leave the middle empty — that\'s the seat!', add:[[0,0,2,2,2,'red'],[4,0,2,2,2,'red']]},
+   {say:'A see-through-ish brick for the windscreen.', add:[[2,0,2,1,2,'azure']]},
+   {say:'Spoiler on the back. VROOM! 🏎️', add:[[5,0,3,1,2,'black']]},
+ ]},
+ {id:'house', name:'Cosy House', emoji:'🏠', kw:['house','home','cottage','building'], size:2, diff:1, plan:[
+   {say:'Build the walls three layers tall. (Real pros leave gaps for a door and windows!)', add:[[0,0,0,4,3,'white'],[0,0,1,4,3,'white'],[0,0,2,4,3,'white']]},
+   {say:'Step the roof inwards to make it pointy.', add:[[0,0,3,4,3,'red'],[1,0,4,2,3,'red']]},
+   {say:'A chimney on top. Home sweet home! 🏠', add:[[2,1,5,1,1,'dgrey']]},
+ ]},
+ {id:'castle', name:'Mighty Castle', emoji:'🏰', kw:['castle','fort','fortress','palace','knight'], size:3, diff:3, plan:[
+   {say:'Four corner towers, three bricks tall.', add:[[0,0,0,1,1,'lgrey'],[0,0,1,1,1,'lgrey'],[0,0,2,1,1,'lgrey'],[4,0,0,1,1,'lgrey'],[4,0,1,1,1,'lgrey'],[4,0,2,1,1,'lgrey'],[0,4,0,1,1,'lgrey'],[0,4,1,1,1,'lgrey'],[0,4,2,1,1,'lgrey'],[4,4,0,1,1,'lgrey'],[4,4,1,1,1,'lgrey'],[4,4,2,1,1,'lgrey']]},
+   {say:'Walls between the towers, two bricks tall. Leave a gate gap at the front!', add:[[1,0,0,3,1,'lgrey'],[1,0,1,3,1,'lgrey'],[1,4,0,3,1,'lgrey'],[1,4,1,3,1,'lgrey'],[0,1,0,1,3,'lgrey'],[0,1,1,1,3,'lgrey'],[4,1,0,1,3,'lgrey'],[4,1,1,1,3,'lgrey']]},
+   {say:'Battlements — little bricks spaced out on top.', add:[[0,0,3,1,1,'dgrey'],[4,0,3,1,1,'dgrey'],[0,4,3,1,1,'dgrey'],[4,4,3,1,1,'dgrey'],[2,0,2,1,1,'dgrey']]},
+   {say:'A flag on the tallest tower. Defend the castle! 🏰', add:[[0,0,4,1,1,'red']]},
+ ]},
+ {id:'robot', name:'Friendly Robot', emoji:'🤖', kw:['robot','android','bot'], size:2, diff:2, plan:[
+   {say:'Two sturdy legs, two bricks tall.', add:[[1,0,0,1,2,'dgrey'],[3,0,0,1,2,'dgrey'],[1,0,1,1,2,'dgrey'],[3,0,1,1,2,'dgrey']]},
+   {say:'A chunky body across the legs.', add:[[1,0,2,3,2,'lgrey'],[1,0,3,3,2,'lgrey']]},
+   {say:'Arms sticking out the sides.', add:[[0,0,3,1,2,'azure'],[4,0,3,1,2,'azure']]},
+   {say:'A square head.', add:[[2,0,4,1,2,'lgrey']]},
+   {say:'And an antenna. Beep boop! 🤖', add:[[2,0,5,1,1,'red']]},
+ ]},
+ {id:'dragon', name:'Fire Dragon', emoji:'🐉', kw:['dragon','drake','wyvern'], size:2, diff:3, plan:[
+   {say:'A long body in the middle.', add:[[2,0,0,4,2,'green']]},
+   {say:'The tail gets thinner at the end.', add:[[6,0,0,2,1,'green'],[8,0,0,1,1,'lime']]},
+   {say:'Neck and head at the front.', add:[[1,0,1,2,2,'green'],[0,0,2,2,2,'green']]},
+   {say:'Spikes along the back!', add:[[3,0,1,1,1,'lime'],[5,0,1,1,1,'lime'],[6,0,1,1,1,'lime']]},
+   {say:'Wings out to the sides.', add:[[3,-1,1,2,1,'green'],[3,2,1,2,1,'green']]},
+   {say:'FIRE BREATH! 🔥', add:[[-2,0,2,1,2,'orange'],[-3,0,2,1,2,'red']]},
+ ]},
+ {id:'dino', name:'Roaring T-Rex', emoji:'🦖', kw:['dinosaur','dino','trex','t-rex','rex'], size:2, diff:2, plan:[
+   {say:'Two big strong legs.', add:[[2,0,0,1,2,'green'],[4,0,0,1,2,'green']]},
+   {say:'The body balances on top.', add:[[1,0,1,4,2,'green']]},
+   {say:'A tail at the back.', add:[[5,0,1,1,2,'green'],[6,0,1,1,1,'lime']]},
+   {say:'A big head with scary white teeth! (T-rex arms are too tiny for bricks 😄)', add:[[0,0,2,2,2,'green'],[0,0,3,2,2,'green'],[-1,0,3,1,2,'white']]},
+ ]},
+ {id:'rocket', name:'Blast-Off Rocket', emoji:'🚀', kw:['rocket','spaceship','space','shuttle'], size:2, diff:2, plan:[
+   {say:'Two fins at the bottom.', add:[[0,0,0,1,2,'red'],[3,0,0,1,2,'red']]},
+   {say:'Stack the body tall between the fins.', add:[[1,0,0,2,2,'white'],[1,0,1,2,2,'white'],[1,0,2,2,2,'white'],[1,0,3,2,2,'white']]},
+   {say:'A pointy nose cone on top.', add:[[1,0,4,2,2,'red']]},
+   {say:'Flames underneath — 3… 2… 1… BLAST OFF! 🚀', add:[[1,0,-1,2,2,'orange']]},
+ ]},
+ {id:'boat', name:'Sailing Boat', emoji:'⛵', kw:['boat','ship','sail','pirate','sailboat'], size:2, diff:2, plan:[
+   {say:'A long flat hull.', add:[[0,0,0,6,2,'brown']]},
+   {say:'Build a rim around the edge so nobody falls in.', add:[[0,0,1,1,2,'brown'],[5,0,1,1,2,'brown'],[1,0,1,4,1,'brown'],[1,1,1,4,1,'brown']]},
+   {say:'A tall mast in the middle.', add:[[2,0,2,1,1,'brown'],[2,0,3,1,1,'brown'],[2,0,4,1,1,'brown']]},
+   {say:'A stepped triangle sail. Anchors aweigh! ⛵', add:[[3,0,2,3,1,'white'],[3,0,3,2,1,'white'],[3,0,4,1,1,'white']]},
+ ]},
+ {id:'flower', name:'Happy Flower', emoji:'🌸', kw:['flower','rose','daisy','plant','garden'], size:1, diff:1, plan:[
+   {say:'A tall thin stem.', add:[[1,1,0,1,1,'green'],[1,1,1,1,1,'green'],[1,1,2,1,1,'green']]},
+   {say:'Two leaves partway up.', add:[[0,1,1,1,1,'lime'],[2,1,1,1,1,'lime']]},
+   {say:'Petals all around the top.', add:[[1,0,3,1,1,'pink'],[1,2,3,1,1,'pink'],[0,1,3,1,1,'pink'],[2,1,3,1,1,'pink']]},
+   {say:'A sunny middle. Give it to someone you like! 🌸', add:[[1,1,3,1,1,'yellow']]},
+ ]},
+ {id:'tree', name:'Big Tree', emoji:'🌳', kw:['tree','forest','wood'], size:2, diff:1, plan:[
+   {say:'A sturdy trunk, three bricks tall.', add:[[1,1,0,1,1,'brown'],[1,1,1,1,1,'brown'],[1,1,2,1,1,'brown']]},
+   {say:'A big blob of leaves on top.', add:[[0,0,3,3,3,'green'],[0,0,4,3,3,'green']]},
+   {say:'A leafy top — and a bit of fruit! 🌳', add:[[1,1,5,1,1,'lime'],[0,0,5,1,1,'red']]},
+ ]},
+ {id:'snake', name:'Slithery Snake', emoji:'🐍', kw:['snake','serpent'], size:1, diff:1, plan:[
+   {say:'Start with the tip of the tail.', add:[[0,0,0,1,1,'lime']]},
+   {say:'Zig…', add:[[1,0,0,2,1,'green']]},
+   {say:'…zag…', add:[[2,1,0,2,1,'green']]},
+   {say:'…zig again!', add:[[3,2,0,2,1,'green']]},
+   {say:'A bigger head, and a flicky red tongue. Sssuper! 🐍', add:[[5,2,0,2,1,'green'],[7,2,0,1,1,'red']]},
+ ]},
+ {id:'snowman', name:'Jolly Snowman', emoji:'⛄', kw:['snowman','snow','winter','frosty'], size:2, diff:1, plan:[
+   {say:'A big square bottom.', add:[[0,0,0,4,4,'white']]},
+   {say:'A smaller middle, two bricks tall.', add:[[1,1,1,2,2,'white'],[1,1,2,2,2,'white']]},
+   {say:'The head on top.', add:[[1,1,3,2,2,'white']]},
+   {say:'A carrot nose and a smart black hat. Brrr! ⛄', add:[[1,0,3,1,1,'orange'],[1,1,4,2,2,'black']]},
+ ]},
+ {id:'rainbow', name:'Giant Rainbow', emoji:'🌈', kw:['rainbow','colours','colors'], size:2, diff:2, plan:[
+   {say:'The big red arch first: two towers and a long brick across.', add:[[0,0,0,1,1,'red'],[0,0,1,1,1,'red'],[0,0,2,1,1,'red'],[6,0,0,1,1,'red'],[6,0,1,1,1,'red'],[6,0,2,1,1,'red'],[0,0,3,7,1,'red']]},
+   {say:'An orange arch inside it.', add:[[1,0,0,1,1,'orange'],[1,0,1,1,1,'orange'],[5,0,0,1,1,'orange'],[5,0,1,1,1,'orange'],[1,0,2,5,1,'orange']]},
+   {say:'Then yellow…', add:[[2,0,0,1,1,'yellow'],[4,0,0,1,1,'yellow'],[2,0,1,3,1,'yellow']]},
+   {say:'…and green fills the middle.', add:[[3,0,0,1,1,'green']]},
+   {say:'Fluffy clouds at both ends! 🌈', add:[[-1,0,0,1,1,'white'],[7,0,0,1,1,'white']]},
+ ]},
+ {id:'crown', name:'Royal Crown', emoji:'👑', kw:['crown','king','queen','royal','princess','prince'], size:1, diff:2, plan:[
+   {say:'A square ring — that\'s the band.', add:[[0,0,0,4,1,'yellow'],[0,3,0,4,1,'yellow'],[0,1,0,1,2,'yellow'],[3,1,0,1,2,'yellow']]},
+   {say:'Pointy bits on the corners.', add:[[0,0,1,1,1,'yellow'],[3,0,1,1,1,'yellow'],[0,3,1,1,1,'yellow'],[3,3,1,1,1,'yellow']]},
+   {say:'Jewels at the front. Your Majesty! 👑', add:[[1,0,1,1,1,'red'],[2,0,1,1,1,'blue']]},
+ ]},
+ {id:'fish', name:'Wobbly Fish', emoji:'🐟', kw:['fish','shark','ocean','sea'], size:1, diff:1, plan:[
+   {say:'A two-layer body.', add:[[1,0,0,3,1,'blue'],[1,0,1,3,1,'azure']]},
+   {say:'A tail at the back.', add:[[4,0,0,1,1,'blue'],[4,0,1,1,1,'blue']]},
+   {say:'A fin on top.', add:[[2,0,2,1,1,'azure']]},
+   {say:'And a googly eye. Blub blub! 🐟', add:[[0,0,1,1,1,'white']]},
+ ]},
+ {id:'frog', name:'Bouncy Frog', emoji:'🐸', kw:['frog','toad'], size:1, diff:1, plan:[
+   {say:'A wide flat body.', add:[[0,0,0,3,3,'green']]},
+   {say:'Two big eyes on top at the front.', add:[[0,0,1,1,1,'lime'],[2,0,1,1,1,'lime']]},
+   {say:'Feet at the corners. Ribbit! 🐸', add:[[-1,0,0,1,1,'lime'],[-1,2,0,1,1,'lime'],[3,0,0,1,1,'lime'],[3,2,0,1,1,'lime']]},
+ ]},
+ {id:'tower', name:'Super Tall Tower', emoji:'🗼', kw:['tower','skyscraper','tall'], size:2, diff:1, plan:[
+   {say:'A strong wide base, two layers.', add:[[0,0,0,3,3,'lgrey'],[0,0,1,3,3,'lgrey']]},
+   {say:'A smaller middle section.', add:[[0,0,2,2,2,'dgrey'],[0,0,3,2,2,'dgrey']]},
+   {say:'Thinner and thinner as you go up…', add:[[0,0,4,1,1,'lgrey'],[0,0,5,1,1,'lgrey']]},
+   {say:'A flag on top — then keep going with your own bricks! 🗼', add:[[0,0,6,1,1,'red']]},
+ ]},
+ {id:'burger', name:'Silly Burger', emoji:'🍔', kw:['burger','food','hamburger','sandwich'], size:2, diff:1, plan:[
+   {say:'The bottom bun.', add:[[0,0,0,3,3,'tan']]},
+   {say:'A juicy burger.', add:[[0,0,1,3,3,'brown']]},
+   {say:'Melty cheese.', add:[[0,0,2,3,3,'yellow']]},
+   {say:'Crunchy lettuce.', add:[[0,0,3,3,3,'lime']]},
+   {say:'Top bun. Order up! 🍔', add:[[0,0,4,3,3,'tan']]},
+ ]},
+ {id:'sword', name:'Hero Sword', emoji:'⚔️', kw:['sword','weapon','hero','knight sword'], size:1, diff:1, plan:[
+   {say:'Lay out a long flat blade.', add:[[2,1,0,4,1,'lgrey']]},
+   {say:'A shiny tip at the end.', add:[[6,1,0,1,1,'white']]},
+   {say:'The guard goes across.', add:[[1,0,0,1,3,'yellow']]},
+   {say:'And a grip to hold. Onward, brave knight! ⚔️', add:[[0,1,0,1,1,'red']]},
+ ]},
 ];
+/* derive each build's best colours + brick count from its plan */
+BUILDS.forEach(b=>{
+  const tally={}; let n=0;
+  b.plan.forEach(s=>s.add.forEach(k=>{ tally[k[5]]=(tally[k[5]]||0)+1; n++; }));
+  b.best = Object.entries(tally).sort((x,y)=>y[1]-x[1]).slice(0,3).map(e=>e[0]);
+  b.pieces = n;
+});
+
+/* ---------- Lego-manual style isometric diagrams (SVG) ---------- */
+function shade(hex,f){
+  const n=parseInt(hex.slice(1),16);
+  const r=Math.min(255,Math.max(0,Math.round(((n>>16)&255)*f)));
+  const g=Math.min(255,Math.max(0,Math.round(((n>>8)&255)*f)));
+  const b=Math.min(255,Math.max(0,Math.round((n&255)*f)));
+  return 'rgb('+r+','+g+','+b+')';
+}
+function drawModel(bricks, highlight){
+  const U=17, HH=14;
+  const px=(x,y,z)=>[(x-y)*U, (x+y)*U*0.5 - z*HH];
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  const polys=[];
+  const sorted=[...bricks].sort((a,b)=> (a[2]-b[2]) || ((a[0]+a[1])-(b[0]+b[1])));
+  for(const k of sorted){
+    const [x,y,z,w,d,cid]=k;
+    const css=COLOR_BY_ID[cid].css;
+    const hl=highlight && highlight.has(k);
+    const top=[px(x,y,z+1),px(x+w,y,z+1),px(x+w,y+d,z+1),px(x,y+d,z+1)];
+    const A=px(x,y+d,z+1),B=px(x+w,y+d,z+1),C=px(x+w,y,z+1);
+    const dn=p=>[p[0],p[1]+HH];
+    const left=[A,B,dn(B),dn(A)];
+    const right=[C,B,dn(B),dn(C)];
+    const P=(pts,fill,extra)=>{
+      pts.forEach(p=>{minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]+2);});
+      polys.push('<polygon points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+
+        '" fill="'+fill+'" stroke="'+(extra||'rgba(0,0,0,.35)')+'" stroke-width="'+(extra?2.2:0.8)+'"'+
+        (extra?' stroke-linejoin="round"':'')+'/>');
+    };
+    P(left, shade(css,0.72));
+    P(right, shade(css,0.55));
+    P(top, shade(css,1.06));
+    // studs
+    for(let i=0;i<w;i++)for(let j=0;j<d;j++){
+      const c=px(x+i+0.5,y+j+0.5,z+1);
+      polys.push('<ellipse cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" rx="'+(U*0.30)+'" ry="'+(U*0.15)+
+        '" fill="'+shade(css,1.18)+'" stroke="rgba(0,0,0,.25)" stroke-width="0.7"/>');
+    }
+    if(hl){ P(top, 'none', '#ff2d78'); }
+  }
+  const pad=14;
+  const vb=(minX-pad)+' '+(minY-pad)+' '+(maxX-minX+2*pad)+' '+(maxY-minY+2*pad);
+  const hpx=Math.min(190, Math.max(90,(maxY-minY+2*pad)));
+  return '<svg viewBox="'+vb+'" style="width:100%;max-width:340px;height:'+hpx+'px;display:block;margin:0 auto;">'+polys.join('')+'</svg>';
+}
+function brickWord(k){ return k[3]+'×'+k[4]; }
+function stepAutoText(add){
+  const groups={};
+  add.forEach(k=>{
+    const key=COLOR_BY_ID[k[5]].name+'|'+brickWord(k);
+    groups[key]=(groups[key]||0)+1;
+  });
+  return Object.entries(groups).map(([key,n])=>{
+    const [col,sz]=key.split('|');
+    return n+' '+col.toLowerCase()+' '+sz;
+  }).join(', ');
+}
+function pieceList(b){
+  const groups={};
+  b.plan.forEach(s=>s.add.forEach(k=>{
+    const key=k[5]+'|'+brickWord(k);
+    groups[key]=(groups[key]||0)+1;
+  }));
+  return Object.entries(groups).map(([key,n])=>{
+    const [cid,sz]=key.split('|');
+    return {n, sz, cid};
+  }).sort((a,z)=>z.n-a.n);
+}
 
 /* generic "invent your own" build for anything not in the list */
 function customBuild(query){
@@ -529,7 +704,7 @@ function ideaCard(x){
   const b=x.b;
   const d=document.createElement('div'); d.className='idea';
   const stars='⭐'.repeat(b.diff);
-  const sizeTxt=b.size===1?'a few bricks':b.size===2?'a small pile':'lots of bricks';
+  const sizeTxt=b.pieces? b.pieces+' bricks' : 'your imagination';
   let badges='';
   if(x.kwHit && !b.custom) badges+='<span class="badge match">🎯 Just what you asked for!</span>';
   if(b.custom) badges+='<span class="badge match">💡 Invent it!</span>';
@@ -553,18 +728,43 @@ function ideaCard(x){
 function openBuild(b){
   $('modalEmoji').textContent=b.emoji;
   $('modalName').textContent=b.name;
-  const sizeTxt=b.size===1?'a few bricks':b.size===2?'a small pile of bricks':'lots of bricks';
-  const niceCols=b.best.filter(c=>c!=='any').map(c=>COLOR_BY_ID[c].name.toLowerCase()).join(', ');
-  $('modalMeta').textContent='⭐'.repeat(b.diff)+' · needs '+sizeTxt+
-    (niceCols?' · extra cool in '+niceCols:'')+' — but ANY colours work!';
   const s=$('modalSteps'); s.innerHTML='';
-  b.steps.forEach((t,i)=>{
-    const row=document.createElement('div'); row.className='step';
-    row.innerHTML='<div class="stepnum">'+(i+1)+'</div><div class="steptext">'+t+'</div>';
-    s.appendChild(row);
-  });
+  if(b.plan){
+    $('modalMeta').textContent='⭐'.repeat(b.diff)+' · '+b.pieces+' bricks · swap any colour for what you\'ve got!';
+    // "you will need" piece list
+    const need=document.createElement('div');
+    need.className='needbox';
+    need.innerHTML='<div class="needtitle">🧱 You\'ll need:</div>'+
+      pieceList(b).map(p=>'<span class="needchip"><span class="needdot" style="background:'+
+        COLOR_BY_ID[p.cid].css+'"></span>'+p.n+' × '+p.sz+'</span>').join('');
+    s.appendChild(need);
+    // step-by-step diagrams (cumulative, new bricks outlined in pink)
+    const done=[];
+    b.plan.forEach((st,i)=>{
+      st.add.forEach(k=>done.push(k));
+      const hl=new Set(st.add);
+      const row=document.createElement('div'); row.className='step stepcol';
+      row.innerHTML='<div class="steprow"><div class="stepnum">'+(i+1)+'</div>'+
+        '<div class="steptext"><b>Add '+stepAutoText(st.add)+'.</b> '+st.say+'</div></div>'+
+        '<div class="diagram">'+drawModel(done,hl)+'</div>';
+      s.appendChild(row);
+    });
+    const note=document.createElement('p');
+    note.className='hint'; note.style.textAlign='center';
+    note.innerHTML='Pink outline = the bricks you just added. Sizes like 2×4 count the studs — close enough is perfect! 👌';
+    s.appendChild(note);
+  }else{
+    $('modalMeta').textContent='⭐'.repeat(b.diff)+' · your imagination + your bricks!';
+    b.steps.forEach((t,i)=>{
+      const row=document.createElement('div'); row.className='step';
+      row.innerHTML='<div class="stepnum">'+(i+1)+'</div><div class="steptext">'+t+'</div>';
+      s.appendChild(row);
+    });
+  }
   $('modal').style.display='flex';
+  $('modalCard').scrollTop=0;
 }
+
 $('closeModal').onclick=()=>$('modal').style.display='none';
 $('modal').onclick=e=>{ if(e.target===$('modal')) $('modal').style.display='none'; };
 $('doneBtn').onclick=()=>{ confettiBurst(); };
