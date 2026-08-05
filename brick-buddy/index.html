@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#D01012">
+<title>Brick Buddy 🧱</title>
+<style>
+  :root{
+    --red:#D01012; --yellow:#F5C518; --blue:#0D69AB; --green:#237841;
+    --ink:#1b2a34; --paper:#fdf6ec; --card:#ffffff;
+    --shadow:0 6px 0 rgba(27,42,52,.18);
+    --radius:22px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+    background:var(--paper); color:var(--ink);
+    min-height:100vh; padding-bottom:60px;
+  }
+  /* ---------- header ---------- */
+  header{
+    background:var(--red);
+    padding:calc(14px + env(safe-area-inset-top)) 16px 18px;
+    color:#fff; text-align:center; position:relative; overflow:hidden;
+    border-bottom:6px solid #a30c0e;
+  }
+  .studs{display:flex; justify-content:center; gap:14px; margin-bottom:8px;}
+  .stud{width:26px;height:26px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ff6b6b, #b50e10 70%);
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 3px rgba(0,0,0,.3);
+    display:flex;align-items:center;justify-content:center;
+    font-size:10px;font-weight:800;color:rgba(255,255,255,.55);letter-spacing:.5px;}
+  h1{margin:0; font-size:30px; font-weight:800; letter-spacing:.5px;
+     text-shadow:0 3px 0 rgba(0,0,0,.25);}
+  header p{margin:6px 0 0; font-weight:600; opacity:.92; font-size:14px;}
+  /* ---------- steps bar ---------- */
+  .stepsbar{display:flex; justify-content:center; gap:6px; margin:16px auto 4px; max-width:480px; padding:0 16px;}
+  .stepchip{flex:1; text-align:center; font-size:12px; font-weight:800; padding:8px 4px;
+    border-radius:14px; background:#efe5d6; color:#8b7a63; border:2px solid transparent;}
+  .stepchip.active{background:var(--yellow); color:#5b4300; border-color:#d9a900;}
+  .stepchip.done{background:#d9efdf; color:var(--green);}
+  /* ---------- sections ---------- */
+  main{max-width:480px; margin:0 auto; padding:8px 16px;}
+  section{background:var(--card); border-radius:var(--radius); padding:18px 16px;
+    margin:14px 0; box-shadow:var(--shadow); border:2px solid #efe3d0;}
+  section h2{margin:0 0 4px; font-size:20px; font-weight:800;}
+  section .sub{margin:0 0 12px; font-size:14px; color:#6b6257; font-weight:600;}
+  /* ---------- dream input ---------- */
+  .dreamrow{display:flex; gap:8px;}
+  #dreamInput{flex:1; font-size:17px; font-weight:700; padding:14px;
+    border:3px solid #e3d5bd; border-radius:16px; background:#fffdf8; color:var(--ink); min-width:0;}
+  #dreamInput:focus{outline:none; border-color:var(--yellow);}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  .chip{border:none; background:#fff2c9; color:#6b5200; font-weight:800; font-size:14px;
+    padding:9px 13px; border-radius:999px; box-shadow:0 3px 0 #e8cf8a; cursor:pointer;}
+  .chip:active{transform:translateY(2px); box-shadow:0 1px 0 #e8cf8a;}
+  /* ---------- big buttons ---------- */
+  .bigbtn{display:flex; align-items:center; justify-content:center; gap:10px; width:100%;
+    border:none; border-radius:18px; padding:16px; font-size:18px; font-weight:800;
+    cursor:pointer; color:#fff; margin-top:4px;}
+  .bigbtn:active{transform:translateY(3px); box-shadow:none !important;}
+  .btn-blue{background:var(--blue); box-shadow:0 5px 0 #08466f;}
+  .btn-green{background:var(--green); box-shadow:0 5px 0 #14522a;}
+  .btn-yellow{background:var(--yellow); color:#5b4300; box-shadow:0 5px 0 #c79c00;}
+  .btn-ghost{background:#efe5d6; color:#6b5c48; box-shadow:0 4px 0 #d8c9ae; font-size:15px; padding:12px;}
+  /* ---------- scan ---------- */
+  #photoPreviewWrap{display:none; margin:12px 0 4px; text-align:center;}
+  #photoPreview{max-width:100%; max-height:220px; border-radius:16px; border:3px solid #e3d5bd;}
+  #scanSpinner{display:none; text-align:center; font-weight:800; color:var(--blue); padding:10px; font-size:16px;}
+  .bounce{display:inline-block; animation:bnc .6s infinite alternate;}
+  @keyframes bnc{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+  /* ---------- inventory ---------- */
+  #invSection{display:none;}
+  .invgrid{display:flex; flex-wrap:wrap; gap:10px; margin:10px 0;}
+  .invchip{display:flex; align-items:center; gap:8px; padding:8px 12px 8px 8px;
+    border-radius:999px; background:#f7f1e6; border:2px solid #e3d5bd;
+    font-weight:800; font-size:14px; cursor:pointer; user-select:none;}
+  .invchip:active{transform:scale(.96);}
+  .swatch{width:26px; height:26px; border-radius:8px; border:2px solid rgba(0,0,0,.18);
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);}
+  .amt{font-size:12px; color:#8a7a60; font-weight:800;}
+  .hint{font-size:13px; color:#8a7a60; font-weight:600; margin:6px 0 0;}
+  /* palette picker */
+  #palette{display:none; flex-wrap:wrap; gap:10px; margin-top:12px; padding:12px;
+    background:#f7f1e6; border-radius:16px; border:2px dashed #d8c9ae;}
+  .palbtn{width:44px; height:44px; border-radius:12px; border:2px solid rgba(0,0,0,.2);
+    cursor:pointer; box-shadow:inset 0 -4px 0 rgba(0,0,0,.15);}
+  .palbtn:active{transform:scale(.92);}
+  /* ---------- ideas ---------- */
+  #ideasSection{display:none;}
+  .idea{display:flex; gap:12px; align-items:center; background:#fffdf8;
+    border:2px solid #efe3d0; border-radius:18px; padding:12px; margin:10px 0;
+    cursor:pointer; box-shadow:0 4px 0 rgba(27,42,52,.10);}
+  .idea:active{transform:translateY(2px); box-shadow:0 1px 0 rgba(27,42,52,.10);}
+  .idea .emoji{font-size:40px; line-height:1;}
+  .idea .info{flex:1; min-width:0;}
+  .idea .name{font-size:17px; font-weight:800;}
+  .idea .meta{font-size:13px; color:#8a7a60; font-weight:700; margin-top:2px;}
+  .badge{display:inline-block; font-size:12px; font-weight:800; padding:3px 9px;
+    border-radius:999px; margin-top:6px;}
+  .badge.can{background:#d9efdf; color:var(--green);}
+  .badge.big{background:#fde7c7; color:#a05e00;}
+  .badge.match{background:#dcebfa; color:var(--blue); margin-right:6px;}
+  .minidots{display:flex; gap:4px; margin-top:6px;}
+  .minidot{width:14px; height:14px; border-radius:5px; border:1.5px solid rgba(0,0,0,.2);}
+  /* ---------- detail modal ---------- */
+  #modal{display:none; position:fixed; inset:0; background:rgba(27,42,52,.55); z-index:50;
+    align-items:flex-end; justify-content:center;}
+  #modalCard{background:var(--paper); width:100%; max-width:520px; max-height:88vh;
+    border-radius:26px 26px 0 0; padding:20px 18px calc(24px + env(safe-area-inset-bottom));
+    overflow-y:auto; animation:slideup .25s ease;}
+  @keyframes slideup{from{transform:translateY(60px); opacity:.4;} to{transform:none; opacity:1;}}
+  #modalCard h3{margin:4px 0 2px; font-size:26px; font-weight:800;}
+  #modalEmoji{font-size:56px; text-align:center;}
+  #modalMeta{font-weight:700; color:#8a7a60; font-size:14px; margin-bottom:10px;}
+  .step{display:flex; gap:12px; margin:12px 0; align-items:flex-start;}
+  .stepnum{flex:0 0 34px; height:34px; border-radius:50%; background:var(--yellow);
+    color:#5b4300; font-weight:800; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 0 #c79c00; font-size:16px;}
+  .steptext{font-size:16px; font-weight:600; line-height:1.45; padding-top:5px;}
+  #closeModal{margin-top:14px;}
+  /* confetti canvas */
+  #confetti{position:fixed; inset:0; pointer-events:none; z-index:60;}
+  footer{text-align:center; font-size:12px; color:#b0a48f; font-weight:700; margin-top:10px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="studs"><div class="stud"></div><div class="stud"></div><div class="stud"></div><div class="stud"></div></div>
+  <h1>Brick Buddy</h1>
+  <p>Dream it 💭 → Scan it 📸 → Build it 🧱</p>
+</header>
+
+<div class="stepsbar">
+  <div class="stepchip active" id="sc1">1 · Dream</div>
+  <div class="stepchip" id="sc2">2 · Scan</div>
+  <div class="stepchip" id="sc3">3 · Build</div>
+</div>
+
+<main>
+  <!-- STEP 1 -->
+  <section id="dreamSection">
+    <h2>What do you want to make? 💭</h2>
+    <p class="sub">Type anything, or tap an idea!</p>
+    <div class="dreamrow">
+      <input id="dreamInput" type="text" placeholder="a dragon… a rocket… a dog…" autocomplete="off">
+    </div>
+    <div class="chips" id="ideaChips"></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="scanSection">
+    <h2>Show me your bricks! 📸</h2>
+    <p class="sub">Spread your Lego on the floor or a table, then snap a photo.</p>
+    <button class="bigbtn btn-blue" id="scanBtn">📸 Take a photo</button>
+    <button class="bigbtn btn-blue" id="galleryBtn" style="margin-top:10px;">🖼️ Choose from my photos</button>
+    <p class="hint" style="margin-top:8px;">Camera won't open? Snap your bricks with your normal camera app first, then use "Choose from my photos".</p>
+    <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+    <input type="file" id="galleryInput" accept="image/*" hidden>
+    <div id="photoPreviewWrap"><img id="photoPreview" alt="your bricks"></div>
+    <div id="scanSpinner"><span class="bounce">🔍</span> Looking at your bricks…</div>
+    <button class="bigbtn btn-ghost" id="skipScan" style="margin-top:10px;">✏️ Or tap in your colours instead</button>
+  </section>
+
+  <!-- INVENTORY -->
+  <section id="invSection">
+    <h2>Here's what I spotted! 🧱</h2>
+    <p class="sub">Tap a colour to change how many you have. Tap ➕ to add colours I missed.</p>
+    <div class="invgrid" id="invGrid"></div>
+    <button class="bigbtn btn-ghost" id="addColorBtn" style="padding:10px;">➕ Add a colour</button>
+    <div id="palette"></div>
+    <p class="hint">Amounts: <b>a few</b> → <b>some</b> → <b>lots!</b> (tap to cycle, keep tapping to remove)</p>
+    <button class="bigbtn btn-green" id="ideasBtn" style="margin-top:12px;">✨ What can I build?</button>
+  </section>
+
+  <!-- IDEAS -->
+  <section id="ideasSection">
+    <h2 id="ideasTitle">You could make… ✨</h2>
+    <p class="sub" id="ideasSub"></p>
+    <div id="ideasList"></div>
+    <button class="bigbtn btn-ghost" id="rescanBtn">🔄 Scan again / change bricks</button>
+  </section>
+
+  <footer>Made with 🧱 &amp; ❤️ — Brick Buddy</footer>
+</main>
+
+<!-- DETAIL MODAL -->
+<div id="modal">
+  <div id="modalCard">
+    <div id="modalEmoji"></div>
+    <h3 id="modalName"></h3>
+    <div id="modalMeta"></div>
+    <div id="modalSteps"></div>
+    <button class="bigbtn btn-yellow" id="doneBtn">🎉 I built it!</button>
+    <button class="bigbtn btn-ghost" id="closeModal">← Back to ideas</button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ============================================================
+   BRICK BUDDY — all client-side, nothing leaves your phone
+   ============================================================ */
+
+/* ---------- Lego colour palette ---------- */
+const LEGO_COLORS = [
+  {id:'red',    name:'Red',        rgb:[196,40,27],   css:'#C4281B'},
+  {id:'orange', name:'Orange',     rgb:[218,133,64],  css:'#DA8540'},
+  {id:'yellow', name:'Yellow',     rgb:[245,205,47],  css:'#F5CD2F'},
+  {id:'lime',   name:'Lime',       rgb:[164,189,70],  css:'#A4BD46'},
+  {id:'green',  name:'Green',      rgb:[40,127,70],   css:'#287F46'},
+  {id:'azure',  name:'Light Blue', rgb:[110,153,201], css:'#6E99C9'},
+  {id:'blue',   name:'Blue',       rgb:[13,105,171],  css:'#0D69AB'},
+  {id:'purple', name:'Purple',     rgb:[107,50,123],  css:'#6B327B'},
+  {id:'pink',   name:'Pink',       rgb:[230,120,180], css:'#E678B4'},
+  {id:'brown',  name:'Brown',      rgb:[105,64,39],   css:'#694027'},
+  {id:'tan',    name:'Tan',        rgb:[215,197,153], css:'#D7C599'},
+  {id:'white',  name:'White',      rgb:[242,243,242], css:'#F2F3F2'},
+  {id:'lgrey',  name:'Light Grey', rgb:[160,165,168], css:'#A0A5A8'},
+  {id:'dgrey',  name:'Dark Grey',  rgb:[99,95,97],    css:'#635F61'},
+  {id:'black',  name:'Black',      rgb:[27,42,52],    css:'#1B2A34'},
+];
+const COLOR_BY_ID = Object.fromEntries(LEGO_COLORS.map(c=>[c.id,c]));
+const AMT_LABEL = {1:'a few', 2:'some', 3:'lots!'};
+
+/* ---------- state ---------- */
+let inventory = {};   // {colorId: 1|2|3}
+let scannedOnce = false;
+
+/* ---------- build ideas database ----------
+   size: 1 = a few bricks, 2 = some, 3 = lots
+   best: colours that make it extra cool (never required!)      */
+const BUILDS = [
+ {id:'dog', name:'Puppy Dog', emoji:'🐶', kw:['dog','puppy','pet','doggy'], size:1, diff:1, best:['brown','tan','white'],
+  steps:['Make a small rectangle of bricks — that\'s the puppy\'s body!','Add a smaller square on one end for the head.','Stick two tiny bricks on top of the head for floppy ears.','Add four little bricks underneath for legs.','Pop one brick on the back for a waggy tail. Woof! 🐶']},
+ {id:'cat', name:'Sneaky Cat', emoji:'🐱', kw:['cat','kitten','kitty'], size:1, diff:1, best:['black','white','orange'],
+  steps:['Build a small brick rectangle for the cat\'s body.','Add a square head with two pointy bricks on top for ears.','Give it four short legs under the body.','Add a long thin line of bricks for a curvy tail.','Draw on whiskers in your imagination — meow! 🐱']},
+ {id:'duck', name:'Classic Duck', emoji:'🦆', kw:['duck','bird','ducky'], size:1, diff:1, best:['yellow','orange','red'],
+  steps:['Stack two yellow-ish bricks for the duck\'s body.','Add one brick on top at the front — that\'s the head.','Stick a small brick on the front of the head for a beak.','Add a slanted or small brick at the back for the tail.','Quack quack — the world-famous Lego duck! 🦆']},
+ {id:'car', name:'Speedy Race Car', emoji:'🏎️', kw:['car','race','racecar','vehicle','racing'], size:1, diff:1, best:['red','black','white'],
+  steps:['Build a long flat rectangle — that\'s the car\'s base.','Add a row of bricks on top, leaving a gap in the middle for the driver\'s seat.','Stick small round or square bricks on the sides as wheels.','Add a little brick at the back as a spoiler.','VROOM! Push it along the floor for a test drive! 🏎️']},
+ {id:'truck', name:'Big Dump Truck', emoji:'🚚', kw:['truck','lorry','digger','dumper'], size:2, diff:2, best:['yellow','dgrey','black'],
+  steps:['Build a chunky rectangle base with wheels at the corners.','Make a tall box at the front — that\'s the driver\'s cab.','Build an open box shape at the back for carrying stuff.','Add headlight bricks at the front.','Load it up with spare bricks and deliver them across the room! 🚚']},
+ {id:'house', name:'Cosy House', emoji:'🏠', kw:['house','home','cottage','building'], size:2, diff:1, best:['red','white','blue'],
+  steps:['Build a square of walls, leaving a gap in one wall for the door.','Leave little holes in the walls as windows while you build up.','Make the walls about 5 bricks tall.','Lay bricks across the top, stepping them inwards to make a pointy roof.','Add a chimney brick on top. Home sweet home! 🏠']},
+ {id:'castle', name:'Mighty Castle', emoji:'🏰', kw:['castle','fort','fortress','palace','knight'], size:3, diff:3, best:['lgrey','dgrey','tan'],
+  steps:['Build four tall towers, one for each corner.','Connect the towers with walls about 4 bricks tall.','Add a big gate gap in the front wall.','Put single bricks spaced out along the top of the walls — those are battlements!','Add flags on the towers with your brightest bricks. Defend the castle! 🏰']},
+ {id:'robot', name:'Friendly Robot', emoji:'🤖', kw:['robot','android','bot'], size:2, diff:2, best:['lgrey','dgrey','azure'],
+  steps:['Build a chunky rectangle for the robot\'s body.','Add a square head on top with two tiny bricks as eyes.','Stick long arms on the sides — they can be different colours!','Add two sturdy legs underneath.','Give it an antenna brick on its head. Beep boop! 🤖']},
+ {id:'dragon', name:'Fire Dragon', emoji:'🐉', kw:['dragon','drake','wyvern'], size:3, diff:3, best:['green','red','orange'],
+  steps:['Build a long body that gets thinner towards the tail.','Add a fierce head at the front with an open mouth.','Stick two zig-zag wings on the back, made of stepped bricks.','Add four clawed legs and spiky bricks all along the back.','Put red and orange bricks by the mouth — FIRE BREATH! 🔥']},
+ {id:'dino', name:'Roaring T-Rex', emoji:'🦖', kw:['dinosaur','dino','trex','t-rex','rex'], size:2, diff:2, best:['green','lime','dgrey'],
+  steps:['Build a big chunky body with a thick tail sticking out the back.','Add a large head with lots of tiny white bricks as teeth.','Give it two big strong legs.','Add two teeny-tiny arms at the front (T-rex arms are famously small!).','ROOOAAAR! Stomp it around the room! 🦖']},
+ {id:'rocket', name:'Blast-Off Rocket', emoji:'🚀', kw:['rocket','spaceship','space','ship','shuttle'], size:2, diff:2, best:['white','red','orange'],
+  steps:['Build a tall tower, 2 bricks wide and about 8 tall.','Step the top bricks inwards to make a pointy nose cone.','Add fins at the bottom on both sides.','Stick red and orange bricks under the bottom — that\'s the rocket flame!','Count down: 3… 2… 1… BLAST OFF! 🚀']},
+ {id:'plane', name:'Zooming Plane', emoji:'✈️', kw:['plane','airplane','aeroplane','jet'], size:2, diff:2, best:['white','blue','lgrey'],
+  steps:['Build a long thin body with a pointy front.','Add one long row of bricks sticking out each side — those are wings.','Put a small upright brick at the tail.','Add tiny wheels underneath.','Fly it around your head — neeeeoooowww! ✈️']},
+ {id:'boat', name:'Sailing Boat', emoji:'⛵', kw:['boat','ship','sail','pirate','sailboat'], size:2, diff:1, best:['brown','white','blue'],
+  steps:['Build a long base that\'s pointy at one end — the hull.','Add a wall of bricks around the edge so nobody falls out.','Build a tall mast in the middle.','Make a triangle of white-ish bricks for the sail.','Sail the carpet seas, captain! ⛵']},
+ {id:'flower', name:'Happy Flower', emoji:'🌸', kw:['flower','rose','daisy','plant','garden'], size:1, diff:1, best:['pink','yellow','green'],
+  steps:['Build a tall thin green-ish stem.','Put one bright brick on top — the middle of the flower.','Surround it with bricks in your happiest colour as petals.','Add two bricks on the stem sides as leaves.','Give it to someone you like! 🌸']},
+ {id:'tree', name:'Big Tree', emoji:'🌳', kw:['tree','forest','wood'], size:2, diff:1, best:['brown','green','lime'],
+  steps:['Build a chunky brown-ish trunk, about 5 bricks tall.','Stack green-ish bricks on top in a big blob shape.','Make the blob wider in the middle and smaller at the top.','Add a red or yellow brick in the leaves — a piece of fruit!','Perfect for your Lego animals to sit under. 🌳']},
+ {id:'snake', name:'Slithery Snake', emoji:'🐍', kw:['snake','serpent'], size:1, diff:1, best:['green','lime','yellow'],
+  steps:['Lay bricks end to end in a long wiggly line.','Make it zig-zag left and right as you go.','Add a slightly bigger brick at one end for the head.','Stick on a tiny red brick as a flicking tongue.','Ssssuper! The longer the sssnake, the better! 🐍']},
+ {id:'snowman', name:'Jolly Snowman', emoji:'⛄', kw:['snowman','snow','winter','frosty'], size:2, diff:1, best:['white','black','orange'],
+  steps:['Build a big square-ish blob of white-ish bricks — the bottom.','Add a medium blob on top, then a small one for the head.','Stick on dark bricks as eyes and buttons.','Add an orange brick as a pointy carrot nose.','Top with a black brick hat. Brrrr — brilliant! ⛄']},
+ {id:'rainbow', name:'Giant Rainbow', emoji:'🌈', kw:['rainbow','colours','colors'], size:2, diff:1, best:['red','yellow','green','blue','purple'],
+  steps:['Make an arch of red bricks — start flat, curve up and over, come back down.','Build another arch inside it in orange or yellow.','Keep adding arches inside: green, then blue, then purple!','Put white bricks at both ends as fluffy clouds.','The happiest thing you can build! 🌈']},
+ {id:'bridge', name:'Strong Bridge', emoji:'🌉', kw:['bridge','crossing'], size:2, diff:2, best:['lgrey','dgrey','red'],
+  steps:['Build two sturdy towers a hand-width apart.','Lay long bricks across the top to connect them.','Add little walls along the edges so cars don\'t fall off.','Test it: drive a toy car across, or park a Lego duck on it.','Engineers say: the flatter the top, the stronger it looks! 🌉']},
+ {id:'crown', name:'Royal Crown', emoji:'👑', kw:['crown','king','queen','royal','princess','prince'], size:1, diff:2, best:['yellow','red','blue'],
+  steps:['Build a circle-ish ring of yellow-ish bricks, big enough to look royal.','Add single bricks spaced out around the top — pointy crown spikes!','Stick a shiny colour brick on each spike as jewels.','Add one extra-big jewel at the front.','Crown yourself ruler of the playroom! 👑']},
+ {id:'fish', name:'Wobbly Fish', emoji:'🐟', kw:['fish','shark','ocean','sea'], size:1, diff:1, best:['blue','azure','orange'],
+  steps:['Build a flat oval of bricks — the fish\'s body.','Add a triangle of bricks at the back for the tail.','Stick one brick on top and one below as fins.','Add a single dark brick as an eye.','Blub blub! Make a whole school of them! 🐟']},
+ {id:'frog', name:'Bouncy Frog', emoji:'🐸', kw:['frog','toad'], size:1, diff:1, best:['green','lime','white'],
+  steps:['Build a wide short body of green-ish bricks.','Add two bricks on top with white ones behind — big froggy eyes!','Stick two folded legs at the back (two bricks in an L shape each).','Add two small front feet.','Ribbit! Make a lily pad from green flat bricks too! 🐸']},
+ {id:'tower', name:'Super Tall Tower', emoji:'🗼', kw:['tower','skyscraper','tall','big ben'], size:3, diff:1, best:['any'],
+  steps:['Make a strong wide base — at least 4 bricks by 4 bricks.','Build upwards, making each level a tiny bit smaller.','Mix colours in stripes to make it beautiful.','Keep going until it wobbles… then one more brick!','Measure it against your knee. Can you beat it tomorrow? 🗼']},
+ {id:'burger', name:'Silly Burger', emoji:'🍔', kw:['burger','food','hamburger','sandwich'], size:1, diff:1, best:['tan','brown','green','red'],
+  steps:['Make a round-ish patch of tan bricks — the bottom bun.','Add a brown layer on top — the burger!','Add red bricks (tomato) and green bricks (lettuce).','Yellow flat bricks make perfect cheese.','Top with another tan layer. Order up! 🍔']},
+ {id:'sword', name:'Hero Sword', emoji:'⚔️', kw:['sword','knight sword','weapon','hero'], size:1, diff:1, best:['lgrey','yellow','red'],
+  steps:['Build a long straight blade of grey-ish bricks, 2 studs wide.','Make the tip pointy by stepping the last bricks in.','Add a crossbar of bricks near one end — the guard.','Wrap the handle end in your favourite colour.','Hold it high, brave knight! (Gently… it\'s Lego.) ⚔️']},
+ {id:'spider', name:'Creepy Spider', emoji:'🕷️', kw:['spider','bug','insect','creepy'], size:1, diff:2, best:['black','dgrey','red'],
+  steps:['Build a round-ish blob of dark bricks — the body.','Add a smaller blob at the front for the head.','Stick FOUR bendy legs on each side (bricks in zig-zags).','Add two tiny red bricks as spooky eyes.','Leave it somewhere to surprise a grown-up! 🕷️']},
+];
+
+/* generic "invent your own" build for anything not in the list */
+function customBuild(query){
+  const q = query.trim();
+  return {
+    id:'custom', name:'Your Very Own ' + q.charAt(0).toUpperCase()+q.slice(1),
+    emoji:'🌟', size:1, diff:2, best:[], custom:true,
+    steps:[
+      'Picture a '+q+' in your head. What shape is it? Round? Long? Tall?',
+      'Build the biggest part first using your colour with the most bricks.',
+      'Add the next biggest parts — a head, wheels, wings… whatever a '+q+' needs!',
+      'Use your brightest bricks for the special details.',
+      'Show someone and say "look, I invented a Lego '+q+'!" — because you did! 🌟',
+    ],
+  };
+}
+
+/* ============================================================
+   PHOTO SCANNER  (all on-device: canvas colour estimation)
+   ============================================================ */
+function rgb2lab(r,g,b){
+  // quick sRGB -> CIELAB for better colour matching
+  let sr=r/255, sg=g/255, sb=b/255;
+  const f=v=> v>0.04045 ? Math.pow((v+0.055)/1.055,2.4) : v/12.92;
+  sr=f(sr); sg=f(sg); sb=f(sb);
+  let x=(sr*0.4124+sg*0.3576+sb*0.1805)/0.95047;
+  let y=(sr*0.2126+sg*0.7152+sb*0.0722);
+  let z=(sr*0.0193+sg*0.1192+sb*0.9505)/1.08883;
+  const g2=v=> v>0.008856 ? Math.cbrt(v) : (7.787*v)+16/116;
+  x=g2(x); y=g2(y); z=g2(z);
+  return [(116*y)-16, 500*(x-y), 200*(y-z)];
+}
+const PALETTE_LAB = LEGO_COLORS.map(c=>({id:c.id, lab:rgb2lab(...c.rgb)}));
+function classify(r,g,b){
+  const lab = rgb2lab(r,g,b);
+  let best=null, bd=1e9;
+  for(const p of PALETTE_LAB){
+    const dl=lab[0]-p.lab[0], da=lab[1]-p.lab[1], db=lab[2]-p.lab[2];
+    const d = dl*dl*0.9 + da*da + db*db;
+    if(d<bd){bd=d; best=p.id;}
+  }
+  return {id:best, dist:Math.sqrt(bd)};
+}
+
+function analyzePhoto(img){
+  const W=160, H=Math.max(2, Math.round(img.naturalHeight/img.naturalWidth*W));
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const ctx=cv.getContext('2d', {willReadFrequently:true});
+  ctx.drawImage(img,0,0,W,H);
+  const data=ctx.getImageData(0,0,W,H).data;
+
+  const counts={}, borderCounts={};
+  const bw=Math.round(W*0.12), bh=Math.round(H*0.12);
+  let total=0, borderTotal=0;
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const i=(y*W+x)*4;
+      const c=classify(data[i],data[i+1],data[i+2]);
+      if(c.dist>34) continue;              // too far from any Lego colour → ignore
+      const isBorder = x<bw || x>=W-bw || y<bh || y>=H-bh;
+      counts[c.id]=(counts[c.id]||0)+1; total++;
+      if(isBorder){ borderCounts[c.id]=(borderCounts[c.id]||0)+1; borderTotal++; }
+    }
+  }
+  if(total<50) return {};   // basically nothing recognisable
+
+  // 1) background removal: a colour that is proportionally as common (or more)
+  //    in the border ring as overall is probably the table/floor
+  const fg={};
+  const borderArea = borderTotal||1;
+  for(const [id,n] of Object.entries(counts)){
+    const share = n/total;
+    const borderShare = (borderCounts[id]||0)/borderArea;
+    if(borderShare > share*1.15 && share>0.10) continue;   // dominant background
+    fg[id] = n;
+  }
+  // 2) noise + amounts, measured against the FOREGROUND only
+  const fgTotal = Object.values(fg).reduce((a,b)=>a+b,0) || 1;
+  const out={};
+  for(const [id,n] of Object.entries(fg)){
+    const s = n/fgTotal;
+    if(s < 0.03) continue;                                 // noise
+    out[id] = s>0.25 ? 3 : s>0.09 ? 2 : 1;
+  }
+  return out;
+}
+
+/* ============================================================
+   SUGGESTION ENGINE
+   ============================================================ */
+function invTotal(){ return Object.values(inventory).reduce((a,b)=>a+b,0); }
+function suggest(query){
+  const q=(query||'').toLowerCase().trim();
+  const total=invTotal();
+  const scored=BUILDS.map(b=>{
+    let s=0, kwHit=false;
+    if(q){
+      for(const k of b.kw){ if(q.includes(k)||k.includes(q)){ s+=100; kwHit=true; break; } }
+    }
+    // colour bonus: their bricks suit this build
+    let colorHits=0;
+    for(const c of b.best){ if(c==='any'||inventory[c]) colorHits++; }
+    s += colorHits*8;
+    // size fit
+    const canBuild = total >= (b.size===1?2 : b.size===2?4 : 7);
+    if(canBuild) s+=15;
+    s += (3-b.diff);   // slight nudge to easier builds
+    return {b, s, kwHit, canBuild, colorHits};
+  }).sort((a,z)=>z.s-a.s);
+
+  const anyKw = scored.some(x=>x.kwHit);
+  let list = anyKw ? scored.filter(x=>x.kwHit).concat(scored.filter(x=>!x.kwHit).slice(0,4))
+                   : scored.slice(0,6);
+  const out = {list, anyKw};
+  if(q && !anyKw) out.custom = customBuild(q);
+  return out;
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const CHIP_IDEAS=[['🐉','a dragon'],['🚀','a rocket'],['🐶','a dog'],['🏰','a castle'],['🤖','a robot'],['🎲','Surprise me!']];
+CHIP_IDEAS.forEach(([e,t])=>{
+  const btn=document.createElement('button');
+  btn.className='chip'; btn.textContent=e+' '+t;
+  btn.onclick=()=>{
+    if(t==='Surprise me!'){ $('dreamInput').value=''; }
+    else $('dreamInput').value=t.replace(/^a /,'');
+    if(scannedOnce) showIdeas();
+    else $('scanSection').scrollIntoView({behavior:'smooth'});
+    setStep(2);
+  };
+  $('ideaChips').appendChild(btn);
+});
+
+function setStep(n){
+  [['sc1',1],['sc2',2],['sc3',3]].forEach(([id,i])=>{
+    const el=$(id);
+    el.className='stepchip'+(i===n?' active':i<n?' done':'');
+  });
+}
+
+/* --- scanning --- */
+$('scanBtn').onclick=()=>$('camInput').click();
+$('galleryBtn').onclick=()=>$('galleryInput').click();
+$('camInput').onchange=$('galleryInput').onchange=e=>{
+  const file=e.target.files && e.target.files[0];
+  if(!file) return;
+  const url=URL.createObjectURL(file);
+  const img=$('photoPreview');
+  $('photoPreviewWrap').style.display='block';
+  $('scanSpinner').style.display='block';
+  img.onload=()=>{
+    setTimeout(()=>{                      // let the spinner paint first
+      const found=analyzePhoto(img);
+      $('scanSpinner').style.display='none';
+      inventory=found; scannedOnce=true;
+      renderInventory();
+      $('invSection').style.display='block';
+      if(Object.keys(found).length===0){
+        $('invGrid').innerHTML='<p class="hint">Hmm, I couldn\'t spot bricks in that photo 🤔 Try brighter light, or tap ➕ to add your colours by hand!</p>';
+      }
+      $('invSection').scrollIntoView({behavior:'smooth'});
+      setStep(2);
+    }, 60);
+  };
+  img.src=url;
+  e.target.value='';
+};
+$('skipScan').onclick=()=>{
+  scannedOnce=true;
+  $('invSection').style.display='block';
+  renderInventory();
+  togglePalette(true);
+  $('invSection').scrollIntoView({behavior:'smooth'});
+  setStep(2);
+};
+
+/* --- inventory chips --- */
+function renderInventory(){
+  const g=$('invGrid'); g.innerHTML='';
+  const ids=Object.keys(inventory);
+  if(ids.length===0 && scannedOnce){
+    g.innerHTML='<p class="hint">No colours yet — tap ➕ below to add some!</p>';
+  }
+  ids.forEach(id=>{
+    const c=COLOR_BY_ID[id];
+    const chip=document.createElement('div');
+    chip.className='invchip';
+    chip.innerHTML='<span class="swatch" style="background:'+c.css+'"></span>'+
+      '<span>'+c.name+'</span><span class="amt">'+AMT_LABEL[inventory[id]]+'</span>';
+    chip.onclick=()=>{
+      inventory[id]++;
+      if(inventory[id]>3) delete inventory[id];
+      renderInventory();
+    };
+    g.appendChild(chip);
+  });
+}
+function togglePalette(force){
+  const p=$('palette');
+  const show = force!==undefined ? force : p.style.display!=='flex';
+  p.style.display=show?'flex':'none';
+  if(show && !p.childElementCount){
+    LEGO_COLORS.forEach(c=>{
+      const b=document.createElement('button');
+      b.className='palbtn'; b.style.background=c.css; b.title=c.name;
+      b.onclick=()=>{ inventory[c.id]=inventory[c.id]||1; renderInventory(); };
+      p.appendChild(b);
+    });
+  }
+}
+$('addColorBtn').onclick=()=>togglePalette();
+
+/* --- ideas --- */
+$('ideasBtn').onclick=showIdeas;
+$('rescanBtn').onclick=()=>{
+  $('ideasSection').style.display='none';
+  $('scanSection').scrollIntoView({behavior:'smooth'});
+  setStep(2);
+};
+function showIdeas(){
+  const q=$('dreamInput').value;
+  const res=suggest(q);
+  const wrap=$('ideasList'); wrap.innerHTML='';
+  $('ideasTitle').textContent = q ? 'Ideas for your '+q+'! ✨' : 'You could make… ✨';
+  $('ideasSub').textContent = res.anyKw
+    ? 'Found it! Plus a few bonus ideas your bricks would love.'
+    : q ? 'No official '+q+' plan yet — so let\'s invent one, plus some favourites!'
+        : 'Tap one to see how to build it!';
+  const cards = [];
+  if(res.custom) cards.push({b:res.custom, canBuild:true, kwHit:true, colorHits:0});
+  cards.push(...res.list.slice(0, res.custom?5:6));
+  cards.forEach(x=>wrap.appendChild(ideaCard(x)));
+  $('ideasSection').style.display='block';
+  $('ideasSection').scrollIntoView({behavior:'smooth'});
+  setStep(3);
+}
+function ideaCard(x){
+  const b=x.b;
+  const d=document.createElement('div'); d.className='idea';
+  const stars='⭐'.repeat(b.diff);
+  const sizeTxt=b.size===1?'a few bricks':b.size===2?'a small pile':'lots of bricks';
+  let badges='';
+  if(x.kwHit && !b.custom) badges+='<span class="badge match">🎯 Just what you asked for!</span>';
+  if(b.custom) badges+='<span class="badge match">💡 Invent it!</span>';
+  badges += x.canBuild ? '<span class="badge can">✅ You\'ve got enough bricks</span>'
+                       : '<span class="badge big">🧱 Big build — grab every brick you own!</span>';
+  let dots='';
+  b.best.filter(c=>c!=='any').forEach(c=>{
+    const col=COLOR_BY_ID[c];
+    dots+='<span class="minidot" style="background:'+col.css+'"></span>';
+  });
+  d.innerHTML='<div class="emoji">'+b.emoji+'</div><div class="info">'+
+    '<div class="name">'+b.name+'</div>'+
+    '<div class="meta">'+stars+' · needs '+sizeTxt+'</div>'+
+    (dots?'<div class="minidots">'+dots+'</div>':'')+
+    '<div>'+badges+'</div></div><div style="font-size:22px;color:#c9b890;">›</div>';
+  d.onclick=()=>openBuild(b);
+  return d;
+}
+
+/* --- detail modal --- */
+function openBuild(b){
+  $('modalEmoji').textContent=b.emoji;
+  $('modalName').textContent=b.name;
+  const sizeTxt=b.size===1?'a few bricks':b.size===2?'a small pile of bricks':'lots of bricks';
+  const niceCols=b.best.filter(c=>c!=='any').map(c=>COLOR_BY_ID[c].name.toLowerCase()).join(', ');
+  $('modalMeta').textContent='⭐'.repeat(b.diff)+' · needs '+sizeTxt+
+    (niceCols?' · extra cool in '+niceCols:'')+' — but ANY colours work!';
+  const s=$('modalSteps'); s.innerHTML='';
+  b.steps.forEach((t,i)=>{
+    const row=document.createElement('div'); row.className='step';
+    row.innerHTML='<div class="stepnum">'+(i+1)+'</div><div class="steptext">'+t+'</div>';
+    s.appendChild(row);
+  });
+  $('modal').style.display='flex';
+}
+$('closeModal').onclick=()=>$('modal').style.display='none';
+$('modal').onclick=e=>{ if(e.target===$('modal')) $('modal').style.display='none'; };
+$('doneBtn').onclick=()=>{ confettiBurst(); };
+
+/* enter key on the dream input */
+$('dreamInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    e.target.blur();
+    if(scannedOnce) showIdeas();
+    else { $('scanSection').scrollIntoView({behavior:'smooth'}); setStep(2); }
+  }
+});
+
+/* ============================================================
+   CONFETTI 🎉
+   ============================================================ */
+const conf=$('confetti'), cctx=conf.getContext('2d');
+let confPieces=[], confRunning=false;
+function confettiBurst(){
+  conf.width=innerWidth; conf.height=innerHeight;
+  const cols=['#D01012','#F5C518','#0D69AB','#237841','#E678B4','#DA8540'];
+  for(let i=0;i<120;i++){
+    confPieces.push({
+      x:innerWidth/2+(Math.random()-0.5)*120, y:innerHeight*0.35,
+      vx:(Math.random()-0.5)*9, vy:-Math.random()*10-3,
+      w:6+Math.random()*6, h:8+Math.random()*8,
+      c:cols[i%cols.length], r:Math.random()*Math.PI, vr:(Math.random()-0.5)*0.3, life:110,
+    });
+  }
+  if(!confRunning){ confRunning=true; confettiTick(); }
+}
+function confettiTick(){
+  cctx.clearRect(0,0,conf.width,conf.height);
+  confPieces.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.32; p.r+=p.vr; p.life--;
+    cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.r);
+    cctx.fillStyle=p.c; cctx.globalAlpha=Math.max(0,Math.min(1,p.life/40));
+    cctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); cctx.restore();
+  });
+  confPieces=confPieces.filter(p=>p.life>0 && p.y<conf.height+40);
+  if(confPieces.length){ requestAnimationFrame(confettiTick); }
+  else { confRunning=false; cctx.clearRect(0,0,conf.width,conf.height); }
+}
+</script>
+</body>
+</html>
