@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#000000">
+<title>Event Clock</title>
+<style>
+  :root{
+    --bg:#000; --fg:#fff; --dim:rgba(255,255,255,.45);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; background:var(--bg); color:var(--fg); overflow:hidden;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:none; user-select:none; -webkit-user-select:none;
+  }
+  body.show-cursor{cursor:default;}
+  #time{
+    font-weight:200; letter-spacing:-.02em; line-height:1;
+    font-variant-numeric:tabular-nums; font-feature-settings:"tnum";
+    font-size:min(28vw, 42vh);
+    white-space:nowrap;
+  }
+  #time .sec{font-size:.4em; font-weight:300; color:var(--dim); margin-left:.12em; vertical-align:baseline;}
+  #time .ampm{font-size:.25em; font-weight:400; color:var(--dim); margin-left:.25em;}
+  #date{
+    margin-top:1.2vh; font-size:min(4.5vw, 6vh); font-weight:300; color:var(--dim); letter-spacing:.02em;
+  }
+  #hint{
+    position:fixed; bottom:18px; left:0; right:0; text-align:center;
+    font-size:14px; color:var(--dim); opacity:0; transition:opacity .3s;
+    font-family:-apple-system, system-ui, sans-serif; pointer-events:none;
+  }
+  body.show-cursor #hint{opacity:1;}
+  #hint kbd{
+    font:inherit; padding:1px 6px; border:1px solid var(--dim); border-radius:5px; margin:0 2px;
+  }
+  body.light{ --bg:#fff; --fg:#111; --dim:rgba(0,0,0,.45); }
+  @media (max-aspect-ratio: 3/4){
+    #time{font-size:min(26vw, 30vh);}
+  }
+</style>
+</head>
+<body>
+  <div id="time" aria-live="off"></div>
+  <div id="date"></div>
+  <div id="hint">
+    <kbd>F</kbd> fullscreen &nbsp; <kbd>S</kbd> seconds &nbsp; <kbd>H</kbd> 12/24h &nbsp; <kbd>D</kbd> date &nbsp; <kbd>L</kbd> light/dark &nbsp; <kbd>Esc</kbd> exit
+  </div>
+
+<script>
+(function(){
+  const timeEl = document.getElementById('time');
+  const dateEl = document.getElementById('date');
+  const body = document.body;
+
+  const store = (k, v) => { try { v === undefined ? null : localStorage.setItem(k, JSON.stringify(v)); return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+
+  const prefs = {
+    seconds: store('seconds') ?? true,
+    h24:     store('h24')     ?? true,
+    date:    store('date')    ?? true,
+    light:   store('light')   ?? false,
+  };
+
+  function apply(){
+    body.classList.toggle('light', prefs.light);
+    dateEl.style.display = prefs.date ? '' : 'none';
+    render();
+  }
+
+  const pad = n => String(n).padStart(2,'0');
+  let lastKey = '';
+
+  function render(){
+    const now = new Date();
+    let h = now.getHours();
+    const m = now.getMinutes(), s = now.getSeconds();
+    let ampm = '';
+    if(!prefs.h24){
+      ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+    }
+    const hh = prefs.h24 ? pad(h) : String(h);
+    let html = `${hh}:${pad(m)}`;
+    if(prefs.seconds) html += `<span class="sec">${pad(s)}</span>`;
+    if(ampm) html += `<span class="ampm">${ampm}</span>`;
+    const key = html;
+    if(key !== lastKey){ timeEl.innerHTML = html; lastKey = key; }
+
+    const d = now.toLocaleDateString(undefined, { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    if(dateEl.textContent !== d) dateEl.textContent = d;
+
+    document.title = `${hh}:${pad(m)}${prefs.seconds ? ':' + pad(s) : ''}${ampm ? ' ' + ampm : ''}`;
+  }
+
+  // Tick exactly on the second boundary so seconds never visibly stutter.
+  function tick(){
+    render();
+    setTimeout(tick, 1000 - (Date.now() % 1000));
+  }
+
+  function toggleFullscreen(){
+    if(document.fullscreenElement || document.webkitFullscreenElement){
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else {
+      const el = document.documentElement;
+      (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if(e.metaKey || e.ctrlKey || e.altKey) return;
+    switch(e.key.toLowerCase()){
+      case 'f': toggleFullscreen(); break;
+      case 's': prefs.seconds = !prefs.seconds; store('seconds', prefs.seconds); break;
+      case 'h': prefs.h24 = !prefs.h24; store('h24', prefs.h24); break;
+      case 'd': prefs.date = !prefs.date; store('date', prefs.date); break;
+      case 'l': prefs.light = !prefs.light; store('light', prefs.light); break;
+      default: return;
+    }
+    e.preventDefault();
+    apply();
+  });
+
+  document.addEventListener('dblclick', toggleFullscreen);
+
+  // Show the cursor + hint on mouse movement, hide again after 2.5s idle.
+  let hideTimer;
+  document.addEventListener('mousemove', () => {
+    body.classList.add('show-cursor');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => body.classList.remove('show-cursor'), 2500);
+  });
+
+  // Keep the display awake while the clock is visible (Chrome/Safari 16.4+).
+  let wakeLock = null;
+  async function keepAwake(){
+    if(!('wakeLock' in navigator)) return;
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
+  }
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') keepAwake(); });
+  keepAwake();
+
+  apply();
+  tick();
+})();
+</script>
+</body>
+</html>

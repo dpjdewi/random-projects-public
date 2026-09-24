@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="squircle">
+      <path d="M512 64C214 64 64 214 64 512s150 448 448 448 448-150 448-448S810 64 512 64z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="#000"/>
+  </g>
+  <text x="512" y="600" text-anchor="middle" font-family="-apple-system, Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="200" font-size="300" fill="#fff" letter-spacing="-6">12:00</text>
+  <circle cx="512" cy="740" r="18" fill="#fff" opacity=".45"/>
+</svg>
